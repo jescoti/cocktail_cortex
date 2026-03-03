@@ -1,0 +1,3 @@
+Every cocktail you've ever loved is a variation on a handful of templates. In that class, you'll learn two recipes that will level up your home bar game, and .
+
+This class teaches you the two most important templates in cocktails — **The Stirred** and **The Sour** — then proves it by making a dozen together from the same set of bottles. By the end you'll understand *why* a Manhattan works the same way a Martinez does, why a Margarita is structurally identical to a Whiskey Sour, and how swapping a single ingredient creates an entirely different drink.

@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Two Families of Cocktails</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@300;400&family=DM+Sans:wght@300;400;500&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a0a0a;
+    color: #e8e4dc;
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .page-header {
+    text-align: center;
+    padding: 56px 40px 24px;
+  }
+
+  .page-header .subtitle {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 300;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #6a6458;
+    margin-bottom: 14px;
+  }
+
+  .page-header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 3rem;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    color: #f5f0e8;
+    margin-bottom: 18px;
+  }
+
+  .page-header .rule-text {
+    font-size: 0.92rem;
+    color: #9a9488;
+    max-width: 600px;
+    margin: 0 auto;
+    line-height: 1.65;
+  }
+
+  .page-header .rule-text em {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    color: #c8bfb2;
+  }
+
+  .family-section {
+    position: relative;
+    padding: 32px 0 48px;
+    border-top: 1px solid #1a1816;
+  }
+
+  .family-title-block {
+    text-align: center;
+    margin-bottom: 8px;
+  }
+
+  .family-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    font-weight: 400;
+    margin-bottom: 4px;
+  }
+
+  .family-title.sour { color: #7aaa6e; }
+  .family-title.stirred { color: #c4956a; }
+
+  .family-template {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    color: #5a5650;
+  }
+
+  .tree-container {
+    overflow-x: auto;
+    overflow-y: visible;
+    padding: 0 20px;
+  }
+
+  .tree-svg { display: block; margin: 0 auto; }
+
+  .legend-bar {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    padding: 16px 20px 40px;
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 7px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem; letter-spacing: 0.08em; color: #6a6458;
+  }
+  .legend-dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    border: 1.5px solid #0a0a0a;
+  }
+  .legend-line {
+    width: 18px; height: 2px; border-radius: 1px;
+  }
+
+  .tooltip {
+    position: fixed; pointer-events: none;
+    background: #151311; border: 1px solid #2a2620;
+    border-radius: 8px; padding: 14px 18px;
+    max-width: 300px; z-index: 1000;
+    opacity: 0; transition: opacity 0.12s;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+  }
+  .tooltip.visible { opacity: 1; }
+  .tooltip .tt-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.05rem; color: #f5f0e8; margin-bottom: 4px;
+  }
+  .tooltip .tt-swap {
+    font-size: 0.78rem; color: #8a8070;
+    margin-bottom: 10px; font-style: italic;
+  }
+  .tooltip .tt-method {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: #5a5650; margin-bottom: 10px;
+  }
+  .tooltip .tt-comp {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 0.78rem; margin-bottom: 3px;
+  }
+  .tooltip .tt-role {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.58rem; letter-spacing: 0.04em;
+    color: #4a4640; min-width: 60px; text-align: right;
+  }
+  .tooltip .tt-ingredient { color: #b8b0a4; }
+  .tooltip .tt-ml {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem; color: #3e3c38; margin-left: auto;
+  }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <div class="subtitle">The Architecture of Cocktails</div>
+  <h1>Two Families, One Rule</h1>
+  <p class="rule-text">
+    Every classic cocktail belongs to one of two families, divided by a structural rule:
+    <em>tannins and citrus don't share a glass.</em>
+    Mix them and you risk your drink tasting like compost.
+  </p>
+</div>
+
+<div class="family-section">
+  <div class="family-title-block">
+    <div class="family-title sour">The Sour Family</div>
+    <div class="family-template">spirit + citrus + sweet · shake with ice, strain</div>
+  </div>
+  <div class="tree-container" id="sour-tree"></div>
+</div>
+
+<div class="family-section">
+  <div class="family-title-block">
+    <div class="family-title stirred">The Stirred Family</div>
+    <div class="family-template">spirit + vermouth + seasoning · stir with ice, strain</div>
+  </div>
+  <div class="tree-container" id="stirred-tree"></div>
+</div>
+
+<div class="legend-bar" id="legend"></div>
+
+<div class="tooltip" id="tooltip">
+  <div class="tt-name" id="tt-name"></div>
+  <div class="tt-swap" id="tt-swap"></div>
+  <div class="tt-method" id="tt-method"></div>
+  <div id="tt-components"></div>
+</div>
+
+<script>
+const recipes = {"martinez": {"method": "stirred", "served": "up", "components": [{"ingredient": "old_tom_gin", "role": "base", "ml": 60}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "maraschino", "role": "accent", "ml": 7.5}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "martini": {"method": "stirred", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 75}, {"ingredient": "dry_vermouth", "role": "modifier", "ml": 15}, {"ingredient": "orange_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "martini_olive": {"method": "stirred", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 75}, {"ingredient": "dry_vermouth", "role": "modifier", "ml": 15}, {"ingredient": "orange_bitters", "role": "seasoning", "ml": null}], "garnish": ["olive"]}, "manhattan": {"method": "stirred", "served": "up", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 60}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["cherry"]}, "old_fashioned": {"method": "built", "served": "on_ice", "components": [{"ingredient": "bourbon", "role": "base", "ml": 60}, {"ingredient": "demerara_syrup", "role": "sweetener", "ml": 7.5}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["orange_twist"]}, "bijou": {"method": "stirred", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 30}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "green_chartreuse", "role": "accent", "ml": 30}, {"ingredient": "orange_bitters", "role": "seasoning", "ml": null}], "garnish": ["cherry"]}, "tipperary": {"method": "stirred", "served": "up", "components": [{"ingredient": "irish_whiskey", "role": "base", "ml": 30}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "green_chartreuse", "role": "accent", "ml": 30}, {"ingredient": "orange_bitters", "role": "seasoning", "ml": null}], "garnish": ["orange_twist"]}, "vancouver": {"method": "stirred", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 60}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "benedictine", "role": "accent", "ml": 7.5}, {"ingredient": "orange_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "hanky_panky": {"method": "stirred", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 45}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 45}, {"ingredient": "fernet_branca", "role": "accent", "ml": 7.5}], "garnish": ["orange_twist"]}, "black_manhattan": {"method": "stirred", "served": "up", "components": [{"ingredient": "bourbon", "role": "base", "ml": 60}, {"ingredient": "averna", "role": "modifier", "ml": 30}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["cherry"]}, "little_italy": {"method": "stirred", "served": "up", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 60}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 22}, {"ingredient": "cynar", "role": "accent", "ml": 15}], "garnish": ["cherry"]}, "palmetto": {"method": "stirred", "served": "up", "components": [{"ingredient": "aged_rum", "role": "base", "ml": 60}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "orange_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "brooklyn": {"method": "stirred", "served": "up", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 60}, {"ingredient": "dry_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "maraschino", "role": "accent", "ml": 7.5}], "garnish": ["cherry"]}, "vieux_carre": {"method": "stirred", "served": "either", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 30}, {"ingredient": "cognac", "role": "base", "ml": 30}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "benedictine", "role": "accent", "ml": 7.5}, {"ingredient": "peychauds_bitters", "role": "seasoning", "ml": null}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "last_word": {"method": "stirred", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 22.5}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "maraschino", "role": "sweetener", "ml": 22.5}, {"ingredient": "green_chartreuse", "role": "accent", "ml": 22.5}], "garnish": []}, "final_ward": {"method": "stirred", "served": "up", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 22.5}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "maraschino", "role": "sweetener", "ml": 22.5}, {"ingredient": "green_chartreuse", "role": "accent", "ml": 22.5}], "garnish": []}, "naked_and_famous": {"method": "stirred", "served": "up", "components": [{"ingredient": "mezcal", "role": "base", "ml": 22.5}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "aperol", "role": "sweetener", "ml": 22.5}, {"ingredient": "yellow_chartreuse", "role": "accent", "ml": 22.5}], "garnish": []}, "paper_plane": {"method": "stirred", "served": "up", "components": [{"ingredient": "bourbon", "role": "base", "ml": 22.5}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "aperol", "role": "sweetener", "ml": 22.5}, {"ingredient": "amaro_nonino", "role": "accent", "ml": 22.5}], "garnish": []}, "corpse_reviver_2": {"method": "stirred", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 22.5}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "cointreau", "role": "sweetener", "ml": 22.5}, {"ingredient": "lillet_blanc", "role": "accent", "ml": 22.5}, {"ingredient": "absinthe", "role": "seasoning", "ml": null}], "garnish": []}, "margarita": {"method": "shaken", "served": "either", "components": [{"ingredient": "tequila_blanco", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 30}, {"ingredient": "cointreau", "role": "accent", "ml": 30}], "garnish": []}, "tommys_margarita": {"method": "shaken", "served": "either", "components": [{"ingredient": "tequila_blanco", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 30}, {"ingredient": "agave_syrup", "role": "sweetener", "ml": 15}], "garnish": []}, "daiquiri": {"method": "shaken", "served": "up", "components": [{"ingredient": "white_rum", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}], "garnish": []}, "bees_knees": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "honey_syrup", "role": "sweetener", "ml": 22.5}], "garnish": ["lemon_twist"]}, "gold_rush": {"method": "shaken", "served": "up", "components": [{"ingredient": "bourbon", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "honey_syrup", "role": "sweetener", "ml": 22.5}], "garnish": []}, "whiskey_sour": {"method": "shaken", "served": "either", "components": [{"ingredient": "bourbon", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}], "garnish": ["cherry"]}, "negroni": {"method": "stirred", "served": "on_ice", "components": [{"ingredient": "gin", "role": "base", "ml": 30}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "campari", "role": "accent", "ml": 30}], "garnish": ["orange_twist"]}, "boulevardier": {"method": "stirred", "served": "either", "components": [{"ingredient": "bourbon", "role": "base", "ml": 45}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "campari", "role": "accent", "ml": 30}], "garnish": ["orange_twist"]}, "old_pal": {"method": "stirred", "served": "up", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 30}, {"ingredient": "dry_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "campari", "role": "accent", "ml": 30}], "garnish": ["lemon_twist"]}, "americano": {"method": "built", "served": "on_ice", "components": [{"ingredient": "sweet_vermouth", "role": "base", "ml": 30}, {"ingredient": "campari", "role": "accent", "ml": 30}, {"ingredient": "sparkling_water", "role": "accent", "ml": 60}], "garnish": ["orange_twist"]}, "sazerac": {"method": "built", "served": "up", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 60}, {"ingredient": "demerara_syrup", "role": "sweetener", "ml": 7.5}, {"ingredient": "peychauds_bitters", "role": "seasoning", "ml": null}, {"ingredient": "absinthe", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "rob_roy": {"method": "stirred", "served": "up", "components": [{"ingredient": "scotch", "role": "base", "ml": 60}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["cherry"]}, "bobby_burns": {"method": "stirred", "served": "up", "components": [{"ingredient": "scotch", "role": "base", "ml": 45}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 45}, {"ingredient": "benedictine", "role": "accent", "ml": 7.5}], "garnish": ["lemon_twist"]}, "rusty_nail": {"method": "built", "served": "on_ice", "components": [{"ingredient": "scotch", "role": "base", "ml": 45}, {"ingredient": "drambuie", "role": "modifier", "ml": 22}], "garnish": ["lemon_twist"]}, "penicillin": {"method": "shaken", "served": "on_ice", "components": [{"ingredient": "blended_scotch", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "honey_ginger_syrup", "role": "sweetener", "ml": 22.5}, {"ingredient": "islay_scotch", "role": "accent", "ml": 7.5}], "garnish": []}, "remember_the_maine": {"method": "stirred", "served": "up", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 60}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 22}, {"ingredient": "cherry_heering", "role": "accent", "ml": 7.5}, {"ingredient": "absinthe", "role": "seasoning", "ml": null}], "garnish": ["cherry"]}, "red_hook": {"method": "stirred", "served": "up", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 60}, {"ingredient": "maraschino", "role": "modifier", "ml": 15}, {"ingredient": "punt_e_mes", "role": "accent", "ml": 15}], "garnish": ["cherry"]}, "toronto": {"method": "stirred", "served": "up", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 60}, {"ingredient": "fernet_branca", "role": "modifier", "ml": 7.5}, {"ingredient": "demerara_syrup", "role": "sweetener", "ml": 7.5}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["orange_twist"]}, "monte_carlo": {"method": "stirred", "served": "up", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 60}, {"ingredient": "benedictine", "role": "modifier", "ml": 15}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "tuxedo": {"method": "stirred", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 45}, {"ingredient": "dry_vermouth", "role": "modifier", "ml": 45}, {"ingredient": "maraschino", "role": "accent", "ml": 5}, {"ingredient": "absinthe", "role": "seasoning", "ml": null}, {"ingredient": "orange_bitters", "role": "seasoning", "ml": null}], "garnish": ["cherry"]}, "casino": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 7.5}, {"ingredient": "maraschino", "role": "accent", "ml": 7.5}, {"ingredient": "orange_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "alaska": {"method": "stirred", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 45}, {"ingredient": "yellow_chartreuse", "role": "modifier", "ml": 22}, {"ingredient": "orange_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "greenpoint": {"method": "stirred", "served": "up", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 60}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 15}, {"ingredient": "yellow_chartreuse", "role": "accent", "ml": 15}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "chrysanthemum": {"method": "stirred", "served": "up", "components": [{"ingredient": "dry_vermouth", "role": "base", "ml": 60}, {"ingredient": "benedictine", "role": "modifier", "ml": 22}, {"ingredient": "absinthe", "role": "seasoning", "ml": null}], "garnish": ["orange_twist"]}, "adonis": {"method": "stirred", "served": "up", "components": [{"ingredient": "fino_sherry", "role": "base", "ml": 45}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "orange_bitters", "role": "seasoning", "ml": null}], "garnish": ["orange_twist"]}, "mezcal_negroni": {"method": "stirred", "served": "on_ice", "components": [{"ingredient": "mezcal", "role": "base", "ml": 30}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "campari", "role": "accent", "ml": 30}], "garnish": ["orange_twist"]}, "white_negroni": {"method": "stirred", "served": "on_ice", "components": [{"ingredient": "gin", "role": "base", "ml": 30}, {"ingredient": "lillet_blanc", "role": "modifier", "ml": 30}, {"ingredient": "suze", "role": "accent", "ml": 30}], "garnish": ["lemon_twist"]}, "fanciulli": {"method": "stirred", "served": "up", "components": [{"ingredient": "bourbon", "role": "base", "ml": 45}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "fernet_branca", "role": "accent", "ml": 7.5}], "garnish": ["cherry"]}, "el_presidente": {"method": "stirred", "served": "up", "components": [{"ingredient": "white_rum", "role": "base", "ml": 45}, {"ingredient": "dry_vermouth", "role": "modifier", "ml": 22}, {"ingredient": "curacao", "role": "accent", "ml": 7.5}, {"ingredient": "grenadine", "role": "sweetener", "ml": 5}], "garnish": ["orange_twist"]}, "la_rosita": {"method": "stirred", "served": "on_ice", "components": [{"ingredient": "tequila_reposado", "role": "base", "ml": 45}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 15}, {"ingredient": "dry_vermouth", "role": "modifier", "ml": 15}, {"ingredient": "campari", "role": "accent", "ml": 15}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["orange_twist"]}, "oaxaca_old_fashioned": {"method": "built", "served": "on_ice", "components": [{"ingredient": "tequila_reposado", "role": "base", "ml": 45}, {"ingredient": "mezcal", "role": "base", "ml": 15}, {"ingredient": "agave_syrup", "role": "sweetener", "ml": 7.5}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["orange_twist"]}, "rum_old_fashioned": {"method": "built", "served": "on_ice", "components": [{"ingredient": "aged_rum", "role": "base", "ml": 60}, {"ingredient": "demerara_syrup", "role": "sweetener", "ml": 7.5}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["orange_twist"]}, "rabo_de_galo": {"method": "stirred", "served": "on_ice", "components": [{"ingredient": "cachaca", "role": "base", "ml": 45}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 22}, {"ingredient": "cynar", "role": "accent", "ml": 15}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["orange_twist"]}, "jersey_cocktail": {"method": "stirred", "served": "up", "components": [{"ingredient": "applejack", "role": "base", "ml": 60}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["cherry"]}, "sidecar": {"method": "shaken", "served": "up", "components": [{"ingredient": "cognac", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "cointreau", "role": "sweetener", "ml": 22.5}], "garnish": ["lemon_twist"]}, "white_lady": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 45}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "cointreau", "role": "sweetener", "ml": 22.5}], "garnish": ["lemon_twist"]}, "aviation": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 15}, {"ingredient": "maraschino", "role": "sweetener", "ml": 10}, {"ingredient": "creme_de_violette", "role": "accent", "ml": 5}], "garnish": ["cherry"]}, "clover_club": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "raspberry_syrup", "role": "sweetener", "ml": 15}, {"ingredient": "egg_white", "role": "accent", "ml": 30}], "garnish": []}, "gimlet": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}], "garnish": ["lime_wheel"]}, "gin_sour": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}], "garnish": ["lemon_twist"]}, "pisco_sour": {"method": "shaken", "served": "up", "components": [{"ingredient": "pisco", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 22.5}, {"ingredient": "egg_white", "role": "accent", "ml": 30}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": []}, "amaretto_sour": {"method": "shaken", "served": "on_ice", "components": [{"ingredient": "amaretto", "role": "base", "ml": 45}, {"ingredient": "bourbon", "role": "base", "ml": 22}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 30}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 7.5}, {"ingredient": "egg_white", "role": "accent", "ml": 30}], "garnish": ["cherry"]}, "rum_sour": {"method": "shaken", "served": "up", "components": [{"ingredient": "aged_rum", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}], "garnish": []}, "hemingway_daiquiri": {"method": "shaken", "served": "up", "components": [{"ingredient": "white_rum", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "grapefruit_juice", "role": "citrus", "ml": 15}, {"ingredient": "maraschino", "role": "sweetener", "ml": 10}], "garnish": ["lime_wheel"]}, "caipirinha": {"method": "built", "served": "on_ice", "components": [{"ingredient": "cachaca", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 30}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}], "garnish": ["lime_wheel"]}, "bramble": {"method": "built", "served": "on_ice", "components": [{"ingredient": "gin", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 10}, {"ingredient": "creme_de_mure", "role": "accent", "ml": 15}], "garnish": []}, "between_the_sheets": {"method": "shaken", "served": "up", "components": [{"ingredient": "cognac", "role": "base", "ml": 30}, {"ingredient": "white_rum", "role": "base", "ml": 30}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "cointreau", "role": "sweetener", "ml": 22.5}], "garnish": ["lemon_twist"]}, "jack_rose": {"method": "shaken", "served": "up", "components": [{"ingredient": "applejack", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22}, {"ingredient": "grenadine", "role": "sweetener", "ml": 15}], "garnish": ["lemon_twist"]}, "brown_derby": {"method": "shaken", "served": "up", "components": [{"ingredient": "bourbon", "role": "base", "ml": 60}, {"ingredient": "grapefruit_juice", "role": "citrus", "ml": 30}, {"ingredient": "honey_syrup", "role": "sweetener", "ml": 15}], "garnish": []}, "fitzgerald": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "champs_elysees": {"method": "shaken", "served": "up", "components": [{"ingredient": "cognac", "role": "base", "ml": 45}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "yellow_chartreuse", "role": "accent", "ml": 15}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 7.5}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "brandy_crusta": {"method": "shaken", "served": "up", "components": [{"ingredient": "cognac", "role": "base", "ml": 45}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 15}, {"ingredient": "cointreau", "role": "sweetener", "ml": 10}, {"ingredient": "maraschino", "role": "accent", "ml": 5}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "mezcal_sour": {"method": "shaken", "served": "up", "components": [{"ingredient": "mezcal", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}], "garnish": []}, "tequila_sour": {"method": "shaken", "served": "either", "components": [{"ingredient": "tequila_blanco", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}], "garnish": []}, "french_75": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 45}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}, {"ingredient": "prosecco", "role": "accent", "ml": 90}], "garnish": ["lemon_twist"]}, "southside": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}], "garnish": ["mint_sprig"]}, "army_navy": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "orgeat", "role": "sweetener", "ml": 15}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "paradise": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 45}, {"ingredient": "apricot_liqueur", "role": "sweetener", "ml": 22}, {"ingredient": "orange_juice", "role": "citrus", "ml": 15}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 7.5}], "garnish": []}, "saturn": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 45}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "falernum", "role": "sweetener", "ml": 15}, {"ingredient": "orgeat", "role": "sweetener", "ml": 7.5}], "garnish": []}, "industry_sour": {"method": "shaken", "served": "up", "components": [{"ingredient": "fernet_branca", "role": "base", "ml": 30}, {"ingredient": "green_chartreuse", "role": "base", "ml": 30}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}], "garnish": []}, "division_bell": {"method": "shaken", "served": "up", "components": [{"ingredient": "mezcal", "role": "base", "ml": 30}, {"ingredient": "aperol", "role": "modifier", "ml": 22}, {"ingredient": "maraschino", "role": "accent", "ml": 15}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22}], "garnish": []}, "el_diablo": {"method": "built", "served": "on_ice", "components": [{"ingredient": "tequila_blanco", "role": "base", "ml": 45}, {"ingredient": "lime_juice", "role": "citrus", "ml": 15}, {"ingredient": "creme_de_cassis", "role": "sweetener", "ml": 15}, {"ingredient": "ginger_beer", "role": "accent", "ml": 90}], "garnish": ["lime_wheel"]}, "trinidad_sour": {"method": "shaken", "served": "up", "components": [{"ingredient": "angostura_bitters", "role": "base", "ml": 45}, {"ingredient": "orgeat", "role": "sweetener", "ml": 30}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "rye_whiskey", "role": "accent", "ml": 15}], "garnish": []}, "jungle_bird": {"method": "shaken", "served": "on_ice", "components": [{"ingredient": "dark_rum", "role": "base", "ml": 45}, {"ingredient": "campari", "role": "modifier", "ml": 22}, {"ingredient": "pineapple_juice", "role": "citrus", "ml": 45}, {"ingredient": "lime_juice", "role": "citrus", "ml": 15}, {"ingredient": "demerara_syrup", "role": "sweetener", "ml": 15}], "garnish": []}, "paloma": {"method": "built", "served": "on_ice", "components": [{"ingredient": "tequila_blanco", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 15}, {"ingredient": "grapefruit_juice", "role": "citrus", "ml": 45}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 10}], "garnish": ["lime_wheel"]}, "mai_tai": {"method": "shaken", "served": "on_ice", "components": [{"ingredient": "aged_rum", "role": "base", "ml": 45}, {"ingredient": "overproof_rum", "role": "base", "ml": 15}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "curacao", "role": "sweetener", "ml": 15}, {"ingredient": "orgeat", "role": "sweetener", "ml": 15}], "garnish": ["lime_wheel"]}, "chartreuse_swizzle": {"method": "built", "served": "on_ice", "components": [{"ingredient": "green_chartreuse", "role": "base", "ml": 45}, {"ingredient": "pineapple_juice", "role": "citrus", "ml": 30}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "falernum", "role": "sweetener", "ml": 15}], "garnish": []}, "corn_n_oil": {"method": "built", "served": "on_ice", "components": [{"ingredient": "dark_rum", "role": "base", "ml": 60}, {"ingredient": "falernum", "role": "modifier", "ml": 22}, {"ingredient": "lime_juice", "role": "citrus", "ml": 15}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["lime_wheel"]}, "planter_punch": {"method": "shaken", "served": "on_ice", "components": [{"ingredient": "dark_rum", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 30}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": []}, "lion_tail": {"method": "shaken", "served": "up", "components": [{"ingredient": "bourbon", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "allspice_dram", "role": "accent", "ml": 15}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 7.5}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": []}, "singapore_sling": {"method": "shaken", "served": "on_ice", "components": [{"ingredient": "gin", "role": "base", "ml": 45}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 15}, {"ingredient": "cherry_heering", "role": "sweetener", "ml": 15}, {"ingredient": "cointreau", "role": "accent", "ml": 7.5}, {"ingredient": "benedictine", "role": "accent", "ml": 7.5}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["cherry"]}, "mojito": {"method": "built", "served": "on_ice", "components": [{"ingredient": "white_rum", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}], "garnish": ["mint_sprig"]}, "mint_julep": {"method": "built", "served": "on_ice", "components": [{"ingredient": "bourbon", "role": "base", "ml": 60}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 10}], "garnish": ["mint_sprig"]}, "aperol_spritz": {"method": "built", "served": "on_ice", "components": [{"ingredient": "aperol", "role": "base", "ml": 60}, {"ingredient": "prosecco", "role": "modifier", "ml": 90}, {"ingredient": "sparkling_water", "role": "accent", "ml": 60}], "garnish": ["orange_twist"]}, "dark_and_stormy": {"method": "built", "served": "on_ice", "components": [{"ingredient": "dark_rum", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 15}, {"ingredient": "ginger_beer", "role": "accent", "ml": 120}], "garnish": ["lime_wheel"]}, "scotch_old_fashioned": {"method": "built", "served": "on_ice", "components": [{"ingredient": "scotch", "role": "base", "ml": 60}, {"ingredient": "demerara_syrup", "role": "sweetener", "ml": 7.5}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["orange_twist"]}, "irish_old_fashioned": {"method": "built", "served": "on_ice", "components": [{"ingredient": "irish_whiskey", "role": "base", "ml": 60}, {"ingredient": "demerara_syrup", "role": "sweetener", "ml": 7.5}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["orange_twist"]}, "tequila_old_fashioned": {"method": "built", "served": "on_ice", "components": [{"ingredient": "tequila_reposado", "role": "base", "ml": 60}, {"ingredient": "agave_syrup", "role": "sweetener", "ml": 7.5}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["orange_twist"]}, "perfect_manhattan": {"method": "stirred", "served": "up", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 60}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 15}, {"ingredient": "dry_vermouth", "role": "modifier", "ml": 15}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["cherry"]}, "dry_manhattan": {"method": "stirred", "served": "up", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 60}, {"ingredient": "dry_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "fifty_fifty_martini": {"method": "stirred", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 45}, {"ingredient": "dry_vermouth", "role": "modifier", "ml": 45}, {"ingredient": "orange_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "vesper": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 45}, {"ingredient": "vodka", "role": "base", "ml": 15}, {"ingredient": "lillet_blanc", "role": "modifier", "ml": 7.5}], "garnish": ["lemon_twist"]}, "manhattan_cognac": {"method": "stirred", "served": "up", "components": [{"ingredient": "cognac", "role": "base", "ml": 60}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["cherry"]}, "blood_and_sand": {"method": "shaken", "served": "up", "components": [{"ingredient": "scotch", "role": "base", "ml": 22.5}, {"ingredient": "cherry_heering", "role": "sweetener", "ml": 22.5}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 22.5}, {"ingredient": "orange_juice", "role": "citrus", "ml": 22.5}], "garnish": ["cherry"]}, "pegu_club": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 45}, {"ingredient": "curacao", "role": "accent", "ml": 15}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}, {"ingredient": "orange_bitters", "role": "seasoning", "ml": null}], "garnish": ["lime_wheel"]}, "cardinale": {"method": "stirred", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 40}, {"ingredient": "dry_vermouth", "role": "modifier", "ml": 20}, {"ingredient": "campari", "role": "accent", "ml": 10}], "garnish": ["lemon_twist"]}, "twentieth_century": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 45}, {"ingredient": "lillet_blanc", "role": "modifier", "ml": 22.5}, {"ingredient": "white_creme_de_cacao", "role": "sweetener", "ml": 15}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}], "garnish": ["lemon_twist"]}, "bamboo": {"method": "stirred", "served": "up", "components": [{"ingredient": "fino_sherry", "role": "base", "ml": 45}, {"ingredient": "dry_vermouth", "role": "modifier", "ml": 45}, {"ingredient": "orange_bitters", "role": "seasoning", "ml": null}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "improved_whiskey_cocktail": {"method": "stirred", "served": "up", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 60}, {"ingredient": "maraschino", "role": "accent", "ml": 7.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 7.5}, {"ingredient": "peychauds_bitters", "role": "seasoning", "ml": null}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}, {"ingredient": "absinthe", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "widows_kiss": {"method": "stirred", "served": "up", "components": [{"ingredient": "calvados", "role": "base", "ml": 45}, {"ingredient": "yellow_chartreuse", "role": "modifier", "ml": 22.5}, {"ingredient": "benedictine", "role": "modifier", "ml": 22.5}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": []}, "gin_rickey": {"method": "built", "served": "on_ice", "components": [{"ingredient": "gin", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 15}, {"ingredient": "sparkling_water", "role": "accent", "ml": 120}], "garnish": ["lime_wheel"]}, "horses_neck": {"method": "built", "served": "on_ice", "components": [{"ingredient": "bourbon", "role": "base", "ml": 60}, {"ingredient": "ginger_ale", "role": "accent", "ml": 120}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "floradora": {"method": "built", "served": "on_ice", "components": [{"ingredient": "gin", "role": "base", "ml": 60}, {"ingredient": "raspberry_syrup", "role": "sweetener", "ml": 15}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "ginger_ale", "role": "accent", "ml": 90}], "garnish": []}, "sherry_cobbler": {"method": "shaken", "served": "on_ice", "components": [{"ingredient": "amontillado_sherry", "role": "base", "ml": 90}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}, {"ingredient": "orange_juice", "role": "citrus", "ml": 7.5}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 7.5}], "garnish": ["orange_twist"]}, "dons_special_daiquiri": {"method": "shaken", "served": "up", "components": [{"ingredient": "aged_rum", "role": "base", "ml": 30}, {"ingredient": "white_rum", "role": "base", "ml": 30}, {"ingredient": "passion_fruit_syrup", "role": "sweetener", "ml": 15}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "honey_syrup", "role": "sweetener", "ml": 7.5}], "garnish": []}, "garibaldi": {"method": "built", "served": "on_ice", "components": [{"ingredient": "campari", "role": "base", "ml": 60}, {"ingredient": "orange_juice", "role": "citrus", "ml": 120}], "garnish": ["orange_twist"]}, "brandy_alexander": {"method": "shaken", "served": "up", "components": [{"ingredient": "cognac", "role": "base", "ml": 30}, {"ingredient": "dark_creme_de_cacao", "role": "sweetener", "ml": 30}, {"ingredient": "heavy_cream", "role": "modifier", "ml": 30}], "garnish": []}, "porto_flip": {"method": "shaken", "served": "up", "components": [{"ingredient": "ruby_port", "role": "base", "ml": 45}, {"ingredient": "cognac", "role": "base", "ml": 15}, {"ingredient": "egg_yolk", "role": "modifier", "ml": 30}], "garnish": []}};
+
+const spiritColors = {
+  gin: '#6db889', old_tom_gin: '#6db889',
+  rye_whiskey: '#d4915a', bourbon: '#c98040',
+  tequila_blanco: '#b8cc58', tequila_reposado: '#c4a848',
+  mezcal: '#e0a830',
+  white_rum: '#8ac4c0', aged_rum: '#7aaab0',
+  cognac: '#c47a8a',
+  scotch: '#c49868', irish_whiskey: '#a0b478',
+  _default: '#9090a0',
+};
+
+const lemonColor = '#d4c45a';
+const limeColor = '#6aaa6e';
+
+function getSpiritColor(key) {
+  const r = recipes[key];
+  if (!r) return spiritColors._default;
+  const bases = r.components.filter(c => c.role === 'base');
+  if (!bases.length) return spiritColors._default;
+  return spiritColors[bases[0].ingredient] || spiritColors._default;
+}
+
+function prettyName(key) {
+  const o = {
+    'bees_knees': "Bee's Knees", 'corpse_reviver_2': 'Corpse Reviver #2',
+    'tommys_margarita': "Tommy's Margarita", 'fifty_fifty_martini': '50/50 Martini',
+    'vieux_carre': 'Vieux Carré', 'naked_and_famous': 'Naked & Famous',
+    'champs_elysees': 'Champs-Élysées', 'oaxaca_old_fashioned': 'Oaxaca Old Fashioned',
+    'mezcal_negroni': 'Mezcal Negroni',
+  };
+  if (o[key]) return o[key];
+  return key.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+}
+
+function prettyIngredient(key) { return key.replace(/_/g, ' '); }
+
+// =============================================
+// SOUR TREE: spirit first, then citrus sub-branch
+// Ordered: lemon branches together (left), lime together (right)
+// Gin splits across both
+// =============================================
+
+const sourTree = {
+  id: '_sour_root', label: 'CITRUS', isRoot: true,
+  children: [
+    // === GIN — LEMON side ===
+    {
+      id: '_gin', label: 'GIN', isBranch: true,
+      children: [
+        {
+          id: '_gin_lemon', label: 'LEMON', isCitrus: true, citrusType: 'lemon',
+          children: [
+            { id: 'gin_sour', swap: 'the basic',
+              children: [
+                { id: 'bees_knees', swap: 'simple → honey syrup' },
+                { id: 'fitzgerald', swap: '+ Angostura bitters' },
+                { id: 'army_navy', swap: 'simple → orgeat' },
+                { id: 'white_lady', swap: 'simple → Cointreau',
+                  children: [
+                    { id: 'aviation', swap: 'Cointreau → maraschino, + crème de violette' },
+                    { id: 'corpse_reviver_2', swap: '+ Cocchi Americano, + absinthe rinse' },
+                  ]
+                },
+              ]
+            },
+          ]
+        },
+        {
+          id: '_gin_lime', label: 'LIME', isCitrus: true, citrusType: 'lime',
+          children: [
+            { id: 'gimlet', swap: 'the basic',
+              children: [
+                { id: 'southside', swap: '+ mint' },
+                { id: 'last_word', swap: 'simple → maraschino, + green Chartreuse',
+                  children: [
+                    { id: 'final_ward', swap: 'gin → rye, lime → lemon' },
+                  ]
+                },
+              ]
+            },
+          ]
+        },
+      ]
+    },
+    // === BOURBON — LEMON ===
+    {
+      id: '_bourbon', label: 'BOURBON', isBranch: true, impliedCitrus: 'lemon',
+      children: [
+        { id: 'whiskey_sour', swap: 'the basic',
+          children: [
+            { id: 'gold_rush', swap: 'simple → honey syrup' },
+            { id: 'paper_plane', swap: 'simple → Aperol, + Amaro Nonino' },
+          ]
+        },
+      ]
+    },
+    // === COGNAC — LEMON ===
+    {
+      id: '_cognac', label: 'COGNAC', isBranch: true, impliedCitrus: 'lemon',
+      children: [
+        { id: 'sidecar', swap: 'simple → Cointreau',
+          children: [
+            { id: 'champs_elysees', swap: 'Cointreau → yellow Chartreuse, + simple' },
+          ]
+        },
+      ]
+    },
+    // === RUM — LIME ===
+    {
+      id: '_rum', label: 'RUM', isBranch: true, impliedCitrus: 'lime',
+      children: [
+        { id: 'daiquiri', swap: 'the basic' },
+      ]
+    },
+    // === AGAVE — splits into tequila/mezcal ===
+    {
+      id: '_agave', label: 'AGAVE', isBranch: true, impliedCitrus: 'lime',
+      children: [
+        {
+          id: '_tequila', label: 'TEQUILA', isCitrus: true, citrusType: 'lime',
+          children: [
+            { id: 'tommys_margarita', swap: 'the basic (agave syrup)',
+              children: [
+                { id: 'margarita', swap: 'agave → Cointreau' },
+                { id: 'paloma', swap: '+ grapefruit juice' },
+              ]
+            },
+          ]
+        },
+        {
+          id: '_mezcal', label: 'MEZCAL', isCitrus: true, citrusType: 'lime',
+          children: [
+            { id: 'mezcal_sour', swap: 'the basic',
+              children: [
+                { id: 'naked_and_famous', swap: 'simple → Aperol, + yellow Chartreuse' },
+                { id: 'division_bell', swap: 'simple → Aperol, + maraschino' },
+              ]
+            },
+          ]
+        },
+      ]
+    },
+  ]
+};
+
+// =============================================
+// STIRRED TREE
+// =============================================
+
+const stirredTree = {
+  id: '_stirred_root', label: 'VERMOUTH', isRoot: true,
+  children: [
+    {
+      id: '_rye', label: 'RYE', isBranch: true,
+      children: [
+        { id: 'manhattan', swap: 'the archetype',
+          children: [
+            { id: 'perfect_manhattan', swap: 'split sweet/dry vermouth' },
+            { id: 'brooklyn', swap: 'sweet → dry vermouth, + maraschino' },
+            { id: 'black_manhattan', swap: 'vermouth → Averna' },
+            { id: 'greenpoint', swap: '+ yellow Chartreuse' },
+            { id: 'monte_carlo', swap: 'vermouth → Bénédictine' },
+            { id: 'vieux_carre', swap: 'split rye/cognac, + Bénédictine' },
+          ]
+        },
+      ]
+    },
+    {
+      id: '_gin_sweet', label: 'GIN + SWEET', isBranch: true,
+      children: [
+        { id: 'martinez', swap: 'gin needs + maraschino to compensate',
+          children: [
+            { id: 'vancouver', swap: 'maraschino → Bénédictine' },
+            { id: 'bijou', swap: 'maraschino → green Chartreuse (equal parts)' },
+            { id: 'negroni', swap: 'maraschino → Campari',
+              children: [
+                { id: 'boulevardier', swap: 'gin → bourbon' },
+                { id: 'mezcal_negroni', swap: 'gin → mezcal' },
+              ]
+            },
+          ]
+        },
+      ]
+    },
+    {
+      id: '_gin_dry', label: 'GIN + DRY', isBranch: true,
+      children: [
+        { id: 'martini', swap: 'dry vermouth, orange bitters',
+          children: [
+            { id: 'fifty_fifty_martini', swap: 'equal parts gin/vermouth' },
+            { id: 'tuxedo', swap: '+ maraschino + absinthe' },
+            { id: 'alaska', swap: 'dry vermouth → yellow Chartreuse' },
+          ]
+        },
+      ]
+    },
+    {
+      id: '_other', label: 'OTHER', isBranch: true,
+      children: [
+        { id: 'palmetto', swap: 'aged rum' },
+        { id: 'rob_roy', swap: 'scotch',
+          children: [
+            { id: 'bobby_burns', swap: '+ Bénédictine' },
+          ]
+        },
+        { id: 'tipperary', swap: 'Irish whiskey, + green Chartreuse' },
+      ]
+    },
+    {
+      id: '_old_fashioned', isBranch: true, degenerate: true, noLabel: true,
+      children: [
+        { id: 'old_fashioned', swap: 'vermouth → sugar (degenerate case)',
+          children: [
+            { id: 'oaxaca_old_fashioned', swap: 'bourbon → reposado/mezcal, sugar → agave' },
+            { id: 'sazerac', swap: 'bourbon → rye, + Peychaud\'s, + absinthe rinse' },
+          ]
+        },
+      ]
+    },
+  ]
+};
+
+
+// =============================================
+// RENDERING ENGINE
+// =============================================
+
+function countLeaves(node) {
+  if (!node.children || node.children.length === 0) return 1;
+  return node.children.reduce((sum, c) => sum + countLeaves(c), 0);
+}
+
+function layoutTree(tree) {
+  const nodes = [];
+  const edges = [];
+
+  function traverse(node, depth, angleStart, angleEnd, parentId) {
+    const id = node.id;
+    if (!node.children || node.children.length === 0) {
+      const angle = (angleStart + angleEnd) / 2;
+      nodes.push({ ...node, depth, angle });
+      if (parentId) edges.push({ from: parentId, to: id });
+      return;
+    }
+    const childLeafCounts = node.children.map(c => countLeaves(c));
+    const total = childLeafCounts.reduce((a, b) => a + b, 0);
+    const angle = (angleStart + angleEnd) / 2;
+    nodes.push({ ...node, depth, angle });
+    if (parentId) edges.push({ from: parentId, to: id });
+
+    let cur = angleStart;
+    node.children.forEach((child, i) => {
+      const frac = childLeafCounts[i] / total;
+      const childEnd = cur + frac * (angleEnd - angleStart);
+      traverse(child, depth + 1, cur, childEnd, id);
+      cur = childEnd;
+    });
+  }
+
+  nodes.push({ ...tree, depth: 0, angle: -Math.PI / 2 });
+
+  const mainChildren = tree.children.filter(c => !c.degenerate);
+  const degChildren = tree.children.filter(c => c.degenerate);
+
+  const mainLeaves = mainChildren.reduce((s, c) => s + countLeaves(c), 0);
+  const arcStart = -176 * Math.PI / 180;
+  const arcEnd = -4 * Math.PI / 180;
+  let cur = arcStart;
+
+  mainChildren.forEach(child => {
+    const leaves = countLeaves(child);
+    const frac = leaves / mainLeaves;
+    const childEnd = cur + frac * (arcEnd - arcStart);
+    traverse(child, 1, cur, childEnd, tree.id);
+    cur = childEnd;
+  });
+
+  if (degChildren.length > 0) {
+    const degLeaves = degChildren.reduce((s, c) => s + countLeaves(c), 0);
+    const degStart = 40 * Math.PI / 180;
+    const degEnd = 140 * Math.PI / 180;
+    let degCur = degStart;
+    degChildren.forEach(child => {
+      const leaves = countLeaves(child);
+      const frac = leaves / degLeaves;
+      const childEnd = degCur + frac * (degEnd - degStart);
+      traverse(child, 1, degCur, childEnd, tree.id);
+      degCur = childEnd;
+    });
+  }
+
+  return { nodes, edges };
+}
+
+// Determine citrus color for an edge chain
+function getCitrusColor(nodeMap, nodeId) {
+  let n = nodeMap[nodeId];
+  while (n) {
+    if (n.citrusType === 'lemon') return lemonColor;
+    if (n.citrusType === 'lime') return limeColor;
+    if (n.impliedCitrus === 'lemon') return lemonColor;
+    if (n.impliedCitrus === 'lime') return limeColor;
+    // Walk up
+    const parentEdge = n._parentId;
+    if (parentEdge && nodeMap[parentEdge]) {
+      n = nodeMap[parentEdge];
+    } else break;
+  }
+  return null;
+}
+
+function renderCladogram(containerId, tree, familyColor, isSour) {
+  const container = document.getElementById(containerId);
+  const { nodes, edges } = layoutTree(tree);
+
+  const width = Math.min(1200, window.innerWidth - 40);
+  const ringBase = 46;
+  const ringSpacing = 78;
+  const maxDepth = Math.max(...nodes.map(n => n.depth));
+  const maxR = ringBase + (maxDepth - 1) * ringSpacing + 55;
+  const height = maxR * 2 + 100;
+  const cx = width / 2;
+  const cy = height / 2 + 22;
+
+  const nodeMap = {};
+  nodes.forEach(n => {
+    const r = n.depth === 0 ? 0 : ringBase + (n.depth - 1) * ringSpacing;
+    const x = cx + r * Math.cos(n.angle);
+    const y = cy + r * Math.sin(n.angle);
+    nodeMap[n.id] = { ...n, x, y, r };
+  });
+
+  // Store parent references for citrus color walk
+  edges.forEach(e => {
+    if (nodeMap[e.to]) nodeMap[e.to]._parentId = e.from;
+  });
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('width', width);
+  svg.setAttribute('height', height);
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  svg.classList.add('tree-svg');
+
+  // Ring guides
+  for (let d = 1; d <= maxDepth; d++) {
+    const r = ringBase + (d - 1) * ringSpacing;
+    const circle = document.createElementNS(NS, 'circle');
+    circle.setAttribute('cx', cx); circle.setAttribute('cy', cy);
+    circle.setAttribute('r', r);
+    circle.setAttribute('fill', 'none');
+    circle.setAttribute('stroke', '#131110');
+    circle.setAttribute('stroke-width', '0.5');
+    svg.appendChild(circle);
+  }
+
+  // Edges
+  edges.forEach(e => {
+    const from = nodeMap[e.from];
+    const to = nodeMap[e.to];
+    if (!from || !to) return;
+
+    const isDeg = to.degenerate || from.degenerate;
+
+    // Determine line color
+    let lineColor = familyColor;
+    if (isSour) {
+      const cc = getCitrusColor(nodeMap, e.to);
+      if (cc) lineColor = cc;
+    }
+
+    const lineOpacity = isDeg ? 0.25 : 0.5;
+    const lineWidth = isDeg ? 1.2 : 1.8;
+    const dash = isDeg ? '4,6' : 'none';
+
+    const midR = from.r || 0;
+    const midX = cx + midR * Math.cos(to.angle);
+    const midY = cy + midR * Math.sin(to.angle);
+
+    if (midR > 0 && Math.abs(from.angle - to.angle) > 0.005) {
+      const x1 = cx + midR * Math.cos(from.angle);
+      const y1 = cy + midR * Math.sin(from.angle);
+      const largeArc = Math.abs(to.angle - from.angle) > Math.PI ? 1 : 0;
+      const sweep = to.angle > from.angle ? 1 : 0;
+
+      const path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', `M ${x1} ${y1} A ${midR} ${midR} 0 ${largeArc} ${sweep} ${midX} ${midY}`);
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke', lineColor);
+      path.setAttribute('stroke-width', lineWidth);
+      path.setAttribute('stroke-opacity', lineOpacity);
+      if (isDeg) path.setAttribute('stroke-dasharray', dash);
+      svg.appendChild(path);
+    }
+
+    const line = document.createElementNS(NS, 'line');
+    line.setAttribute('x1', midX); line.setAttribute('y1', midY);
+    line.setAttribute('x2', to.x); line.setAttribute('y2', to.y);
+    line.setAttribute('stroke', lineColor);
+    line.setAttribute('stroke-width', lineWidth);
+    line.setAttribute('stroke-opacity', lineOpacity);
+    if (isDeg) line.setAttribute('stroke-dasharray', dash);
+    svg.appendChild(line);
+  });
+
+  // Nodes
+  Object.values(nodeMap).forEach(n => {
+    // ROOT
+    if (n.isRoot) {
+      const labelY = cy + 8;
+      const textW = n.label.length * 10 + 36;
+      const bg = document.createElementNS(NS, 'rect');
+      bg.setAttribute('x', cx - textW / 2);
+      bg.setAttribute('y', labelY - 18);
+      bg.setAttribute('width', textW);
+      bg.setAttribute('height', 36);
+      bg.setAttribute('rx', 18);
+      bg.setAttribute('fill', '#0e0c0a');
+      bg.setAttribute('stroke', familyColor);
+      bg.setAttribute('stroke-width', '1.5');
+      bg.setAttribute('stroke-opacity', '0.5');
+      svg.appendChild(bg);
+
+      const text = document.createElementNS(NS, 'text');
+      text.setAttribute('x', cx);
+      text.setAttribute('y', labelY + 1);
+      text.setAttribute('text-anchor', 'middle');
+      text.setAttribute('dominant-baseline', 'middle');
+      text.setAttribute('fill', familyColor);
+      text.setAttribute('font-family', "'JetBrains Mono', monospace");
+      text.setAttribute('font-size', '14');
+      text.setAttribute('font-weight', '400');
+      text.setAttribute('letter-spacing', '0.15em');
+      text.textContent = n.label;
+      svg.appendChild(text);
+      return;
+    }
+
+    // BRANCH + CITRUS LABELS
+    if (n.isBranch || n.isCitrus) {
+      if (n.noLabel) return; // skip label for old fashioned branch
+
+      const isDeg = n.degenerate;
+      // Position: halfway along the radial line from parent to this node's ring
+      const parentR = n.depth <= 1 ? 0 : ringBase + (n.depth - 2) * ringSpacing;
+      const thisR = n.r;
+      const labelR = parentR + (thisR - parentR) * 0.5;
+      const lx = cx + labelR * Math.cos(n.angle);
+      const ly = cy + labelR * Math.sin(n.angle);
+
+      let angleDeg = n.angle * 180 / Math.PI;
+      let anchor = 'start';
+      if (angleDeg < -90 || angleDeg > 90) { angleDeg += 180; anchor = 'end'; }
+
+      // Color: citrus labels colored by type
+      let labelColor = isDeg ? '#7a6e60' : '#a89e90';
+      if (n.isCitrus && n.citrusType === 'lemon') labelColor = lemonColor;
+      if (n.isCitrus && n.citrusType === 'lime') labelColor = limeColor;
+
+      const text = document.createElementNS(NS, 'text');
+      text.setAttribute('x', lx); text.setAttribute('y', ly);
+      text.setAttribute('font-family', "'JetBrains Mono', monospace");
+      text.setAttribute('font-size', n.isCitrus ? '7.5' : '8.5');
+      text.setAttribute('font-weight', '400');
+      text.setAttribute('letter-spacing', '0.1em');
+      text.setAttribute('fill', labelColor);
+      text.setAttribute('stroke', '#0a0a0a');
+      text.setAttribute('stroke-width', '5');
+      text.setAttribute('stroke-linejoin', 'round');
+      text.setAttribute('paint-order', 'stroke');
+      text.setAttribute('dominant-baseline', 'middle');
+      text.setAttribute('text-anchor', anchor);
+      text.setAttribute('transform', `rotate(${angleDeg}, ${lx}, ${ly})`);
+      text.textContent = n.label;
+      svg.appendChild(text);
+      return;
+    }
+
+    // COCKTAIL NODES
+    const isDeg = n.degenerate;
+    const nodeColor = isDeg ? '#9a7a5a' : getSpiritColor(n.id);
+    const dotR = 5;
+
+    const g = document.createElementNS(NS, 'g');
+    g.style.cursor = 'pointer';
+
+    const circle = document.createElementNS(NS, 'circle');
+    circle.setAttribute('cx', n.x); circle.setAttribute('cy', n.y);
+    circle.setAttribute('r', dotR);
+    circle.setAttribute('fill', nodeColor);
+    circle.setAttribute('stroke', '#0a0a0a');
+    circle.setAttribute('stroke-width', '2');
+    g.appendChild(circle);
+
+    const labelDist = dotR + 8;
+    const lx = n.x + labelDist * Math.cos(n.angle);
+    const ly = n.y + labelDist * Math.sin(n.angle);
+
+    let angleDeg = n.angle * 180 / Math.PI;
+    let anchor = 'start';
+    if (angleDeg < -90 || angleDeg > 90) { angleDeg += 180; anchor = 'end'; }
+
+    const text = document.createElementNS(NS, 'text');
+    text.setAttribute('x', lx); text.setAttribute('y', ly);
+    text.setAttribute('font-family', "'DM Sans', sans-serif");
+    text.setAttribute('font-size', '11.5');
+    text.setAttribute('font-weight', '400');
+    text.setAttribute('fill', isDeg ? '#8a7e70' : '#c0b8ac');
+    text.setAttribute('stroke', '#0a0a0a');
+    text.setAttribute('stroke-width', '3.5');
+    text.setAttribute('stroke-linejoin', 'round');
+    text.setAttribute('paint-order', 'stroke');
+    text.setAttribute('dominant-baseline', 'middle');
+    text.setAttribute('text-anchor', anchor);
+    text.setAttribute('transform', `rotate(${angleDeg}, ${lx}, ${ly})`);
+    text.textContent = prettyName(n.id);
+    g.appendChild(text);
+
+    g.addEventListener('mouseenter', (e) => {
+      circle.setAttribute('r', dotR * 1.6);
+      text.setAttribute('fill', '#f5f0e8');
+      showTooltip(n.id, n.swap, e.clientX, e.clientY);
+    });
+    g.addEventListener('mouseleave', () => {
+      circle.setAttribute('r', dotR);
+      text.setAttribute('fill', isDeg ? '#8a7e70' : '#c0b8ac');
+      document.getElementById('tooltip').classList.remove('visible');
+    });
+    g.addEventListener('mousemove', (e) => positionTooltip(e.clientX, e.clientY));
+
+    svg.appendChild(g);
+  });
+
+  container.appendChild(svg);
+}
+
+function showTooltip(key, swap, mx, my) {
+  const recipe = recipes[key];
+  if (!recipe) return;
+  const tt = document.getElementById('tooltip');
+  document.getElementById('tt-name').textContent = prettyName(key);
+  document.getElementById('tt-swap').textContent = swap || '';
+  document.getElementById('tt-method').textContent =
+    `${recipe.method} · ${recipe.served.replace('_', ' ')}`;
+  const comp = document.getElementById('tt-components');
+  comp.innerHTML = '';
+  recipe.components.forEach(c => {
+    const div = document.createElement('div');
+    div.className = 'tt-comp';
+    div.innerHTML = `
+      <span class="tt-role">${c.role}</span>
+      <span class="tt-ingredient">${prettyIngredient(c.ingredient)}</span>
+      <span class="tt-ml">${c.ml ? c.ml + ' ml' : 'dash'}</span>`;
+    comp.appendChild(div);
+  });
+  positionTooltip(mx, my);
+  tt.classList.add('visible');
+}
+
+function positionTooltip(mx, my) {
+  const tt = document.getElementById('tooltip');
+  let x = mx + 18, y = my - 8;
+  if (x + 310 > window.innerWidth) x = mx - 320;
+  if (y + 200 > window.innerHeight) y = my - 200;
+  if (y < 8) y = 8;
+  tt.style.left = x + 'px'; tt.style.top = y + 'px';
+}
+
+function buildLegend() {
+  const legendEl = document.getElementById('legend');
+  // Spirit colors
+  const spirits = [
+    ['gin', 'Gin'], ['rye_whiskey', 'Rye'], ['bourbon', 'Bourbon'],
+    ['tequila_blanco', 'Tequila'], ['mezcal', 'Mezcal'],
+    ['white_rum', 'Rum'], ['aged_rum', 'Aged Rum'],
+    ['cognac', 'Cognac'], ['scotch', 'Scotch'], ['irish_whiskey', 'Irish'],
+  ];
+  spirits.forEach(([s, label]) => {
+    const color = spiritColors[s];
+    if (!color) return;
+    const item = document.createElement('div');
+    item.className = 'legend-item';
+    item.innerHTML = `<div class="legend-dot" style="background:${color}"></div>${label}`;
+    legendEl.appendChild(item);
+  });
+  // Citrus line colors
+  [['lemon', lemonColor], ['lime', limeColor]].forEach(([label, color]) => {
+    const item = document.createElement('div');
+    item.className = 'legend-item';
+    item.innerHTML = `<div class="legend-line" style="background:${color}"></div>${label} branch`;
+    legendEl.appendChild(item);
+  });
+}
+
+renderCladogram('sour-tree', sourTree, '#7aaa6e', true);
+renderCladogram('stirred-tree', stirredTree, '#c4956a', false);
+buildLegend();
+</script>
+</body>
+</html>

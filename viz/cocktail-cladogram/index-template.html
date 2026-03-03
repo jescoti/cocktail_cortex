@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Two Families of Cocktails</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@300;400&family=DM+Sans:wght@300;400;500&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0a0a0a; color: #e8e4dc; font-family: 'DM Sans', sans-serif; min-height: 100vh; overflow-x: hidden; }
+  .page-header { text-align: center; padding: 56px 40px 24px; }
+  .page-header .subtitle { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; font-weight: 300; letter-spacing: 0.18em; text-transform: uppercase; color: #6a6458; margin-bottom: 14px; }
+  .page-header h1 { font-family: 'Playfair Display', serif; font-size: 3rem; font-weight: 400; letter-spacing: -0.02em; color: #f5f0e8; margin-bottom: 18px; }
+  .page-header .rule-text { font-size: 0.92rem; color: #9a9488; max-width: 600px; margin: 0 auto; line-height: 1.65; }
+  .page-header .rule-text em { font-family: 'Playfair Display', serif; font-style: italic; color: #c8bfb2; }
+  .family-section { position: relative; padding: 32px 0 48px; border-top: 1px solid #1a1816; }
+  .family-title-block { text-align: center; margin-bottom: 8px; }
+  .family-title { font-family: 'Playfair Display', serif; font-size: 1.8rem; font-weight: 400; margin-bottom: 4px; }
+  .family-title.sour { color: #7aaa6e; }
+  .family-title.stirred { color: #c4956a; }
+  .family-template { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; letter-spacing: 0.1em; color: #5a5650; }
+  .tree-container { overflow-x: auto; overflow-y: visible; padding: 0 20px; }
+  .tree-svg { display: block; margin: 0 auto; }
+  .legend-bar { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; padding: 16px 20px 40px; }
+  .legend-item { display: flex; align-items: center; gap: 7px; font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; letter-spacing: 0.08em; color: #6a6458; }
+  .legend-dot { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #0a0a0a; }
+  .legend-line { width: 18px; height: 2.5px; border-radius: 1px; }
+  .tooltip { position: fixed; pointer-events: none; background: #151311; border: 1px solid #2a2620; border-radius: 8px; padding: 14px 18px; max-width: 300px; z-index: 1000; opacity: 0; transition: opacity 0.12s; box-shadow: 0 12px 40px rgba(0,0,0,0.6); }
+  .tooltip.visible { opacity: 1; }
+  .tooltip .tt-name { font-family: 'Playfair Display', serif; font-size: 1.05rem; color: #f5f0e8; margin-bottom: 4px; }
+  .tooltip .tt-swap { font-size: 0.78rem; color: #8a8070; margin-bottom: 10px; font-style: italic; }
+  .tooltip .tt-method { font-family: 'JetBrains Mono', monospace; font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; color: #5a5650; margin-bottom: 10px; }
+  .tooltip .tt-comp { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; margin-bottom: 3px; }
+  .tooltip .tt-role { font-family: 'JetBrains Mono', monospace; font-size: 0.58rem; letter-spacing: 0.04em; color: #4a4640; min-width: 60px; text-align: right; }
+  .tooltip .tt-ingredient { color: #b8b0a4; }
+  .tooltip .tt-ml { font-family: 'JetBrains Mono', monospace; font-size: 0.6rem; color: #3e3c38; margin-left: auto; }
+</style>
+</head>
+<body>
+<div class="page-header">
+  <div class="subtitle">The Architecture of Cocktails</div>
+  <h1>Two Families, One Rule</h1>
+  <p class="rule-text">Every classic cocktail belongs to one of two families, divided by a structural rule: <em>tannins and citrus don't share a glass.</em></p>
+</div>
+<div class="family-section">
+  <div class="family-title-block">
+    <div class="family-title sour">The Sour Family</div>
+    <div class="family-template">spirit + citrus + sweet · shake with ice, strain</div>
+  </div>
+  <div class="tree-container" id="sour-tree"></div>
+</div>
+<div class="family-section">
+  <div class="family-title-block">
+    <div class="family-title stirred">The Stirred Family</div>
+    <div class="family-template">spirit + vermouth + seasoning · stir with ice, strain</div>
+  </div>
+  <div class="tree-container" id="stirred-tree"></div>
+</div>
+<div class="legend-bar" id="legend"></div>
+<div class="tooltip" id="tooltip">
+  <div class="tt-name" id="tt-name"></div>
+  <div class="tt-swap" id="tt-swap"></div>
+  <div class="tt-method" id="tt-method"></div>
+  <div id="tt-components"></div>
+</div>
+<script>
+const recipes = RECIPES_PLACEHOLDER;
+
+const spiritColors = {
+  gin:'#6db889', old_tom_gin:'#6db889', rye_whiskey:'#d4915a', bourbon:'#c98040',
+  tequila_blanco:'#b8cc58', tequila_reposado:'#c4a848', mezcal:'#e0a830',
+  white_rum:'#8ac4c0', aged_rum:'#7aaab0', cognac:'#c47a8a',
+  scotch:'#c49868', irish_whiskey:'#a0b478', _default:'#9090a0',
+};
+const LEMON = '#d4c45a';
+const LIME = '#6aaa6e';
+
+function getSpiritColor(key) {
+  const r = recipes[key]; if (!r) return spiritColors._default;
+  const b = r.components.filter(c => c.role === 'base');
+  return b.length ? (spiritColors[b[0].ingredient] || spiritColors._default) : spiritColors._default;
+}
+function prettyName(key) {
+  const o = {'bees_knees':"Bee's Knees",'corpse_reviver_2':'Corpse Reviver #2','tommys_margarita':"Tommy's Margarita",'fifty_fifty_martini':'50/50 Martini','vieux_carre':'Vieux Carré','naked_and_famous':'Naked & Famous','champs_elysees':'Champs-Élysées','oaxaca_old_fashioned':'Oaxaca Old Fashioned','mezcal_negroni':'Mezcal Negroni'};
+  return o[key] || key.split('_').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');
+}
+function prettyIngredient(k) { return k.replace(/_/g,' '); }
+
+// SOUR TREE — spirit first, citrus sub-split, passthroughs to align base cocktails
+const sourTree = {
+  id:'_root', isRoot:true,
+  children: [
+    { id:'_gin', label:'GIN', isBranch:true, children: [
+      { id:'_gin_lemon', label:'LEMON', isBranch:true, citrusLabel:true, lineColor:LEMON, children: [
+        { id:'gin_sour', swap:'the basic', children: [
+          { id:'bees_knees', swap:'simple → honey syrup' },
+          { id:'fitzgerald', swap:'+ Angostura bitters' },
+          { id:'army_navy', swap:'simple → orgeat' },
+          { id:'white_lady', swap:'simple → Cointreau', children: [
+            { id:'aviation', swap:'Cointreau → maraschino, + crème de violette' },
+            { id:'corpse_reviver_2', swap:'+ Cocchi Americano, + absinthe rinse' },
+          ]},
+        ]},
+      ]},
+      { id:'_gin_lime', label:'LIME', isBranch:true, citrusLabel:true, lineColor:LIME, children: [
+        { id:'gimlet', swap:'the basic', children: [
+          { id:'southside', swap:'+ mint' },
+          { id:'last_word', swap:'simple → maraschino, + green Chartreuse', children: [
+            { id:'final_ward', swap:'gin → rye, lime → lemon' },
+          ]},
+        ]},
+      ]},
+    ]},
+    { id:'_bourbon', label:'BOURBON', isBranch:true, children: [
+      { id:'_bourbon_pass', isBranch:true, passthrough:true, lineColor:LEMON, children: [
+        { id:'whiskey_sour', swap:'the basic', children: [
+          { id:'gold_rush', swap:'simple → honey syrup' },
+          { id:'paper_plane', swap:'simple → Aperol, + Amaro Nonino' },
+        ]},
+      ]},
+    ]},
+    { id:'_cognac', label:'COGNAC', isBranch:true, children: [
+      { id:'_cognac_pass', isBranch:true, passthrough:true, lineColor:LEMON, children: [
+        { id:'sidecar', swap:'simple → Cointreau', children: [
+          { id:'champs_elysees', swap:'Cointreau → yellow Chartreuse, + simple' },
+        ]},
+      ]},
+    ]},
+    { id:'_rum', label:'RUM', isBranch:true, children: [
+      { id:'_rum_pass', isBranch:true, passthrough:true, lineColor:LIME, children: [
+        { id:'daiquiri', swap:'the basic' },
+      ]},
+    ]},
+    { id:'_agave', label:'AGAVE', isBranch:true, children: [
+      { id:'_tequila', label:'TEQUILA', isBranch:true, citrusLabel:true, lineColor:LIME, children: [
+        { id:'tommys_margarita', swap:'the basic (agave syrup)', children: [
+          { id:'margarita', swap:'agave → Cointreau' },
+          { id:'paloma', swap:'+ grapefruit juice' },
+        ]},
+      ]},
+      { id:'_mezcal', label:'MEZCAL', isBranch:true, citrusLabel:true, lineColor:LIME, children: [
+        { id:'mezcal_sour', swap:'the basic', children: [
+          { id:'naked_and_famous', swap:'simple → Aperol, + yellow Chartreuse' },
+          { id:'division_bell', swap:'simple → Aperol, + maraschino' },
+        ]},
+      ]},
+    ]},
+  ]
+};
+
+// STIRRED TREE — individual spirit labels
+const stirredTree = {
+  id:'_root', isRoot:true,
+  children: [
+    { id:'_rye', label:'RYE', isBranch:true, children: [
+      { id:'manhattan', swap:'the archetype', children: [
+        { id:'perfect_manhattan', swap:'split sweet/dry vermouth' },
+        { id:'brooklyn', swap:'sweet → dry vermouth, + maraschino' },
+        { id:'black_manhattan', swap:'vermouth → Averna' },
+        { id:'greenpoint', swap:'+ yellow Chartreuse' },
+        { id:'monte_carlo', swap:'vermouth → Bénédictine' },
+        { id:'vieux_carre', swap:'split rye/cognac, + Bénédictine' },
+      ]},
+    ]},
+    { id:'_gin_sweet', label:'GIN + SWEET', isBranch:true, children: [
+      { id:'martinez', swap:'gin needs + maraschino to compensate', children: [
+        { id:'vancouver', swap:'maraschino → Bénédictine' },
+        { id:'bijou', swap:'maraschino → green Chartreuse (equal parts)' },
+        { id:'negroni', swap:'maraschino → Campari', children: [
+          { id:'boulevardier', swap:'gin → bourbon' },
+          { id:'mezcal_negroni', swap:'gin → mezcal' },
+        ]},
+      ]},
+    ]},
+    { id:'_gin_dry', label:'GIN + DRY', isBranch:true, children: [
+      { id:'martini', swap:'dry vermouth, orange bitters', children: [
+        { id:'fifty_fifty_martini', swap:'equal parts gin/vermouth' },
+        { id:'tuxedo', swap:'+ maraschino + absinthe' },
+        { id:'alaska', swap:'dry vermouth → yellow Chartreuse' },
+      ]},
+    ]},
+    { id:'_rum_s', label:'RUM', isBranch:true, children: [
+      { id:'palmetto', swap:'aged rum + sweet vermouth' },
+    ]},
+    { id:'_scotch', label:'SCOTCH', isBranch:true, children: [
+      { id:'rob_roy', swap:'scotch + sweet vermouth', children: [
+        { id:'bobby_burns', swap:'+ Bénédictine' },
+      ]},
+    ]},
+    { id:'_irish', label:'IRISH', isBranch:true, children: [
+      { id:'tipperary', swap:'Irish whiskey + sweet vermouth + green Chartreuse' },
+    ]},
+    { id:'_of', isBranch:true, degenerate:true, noLabel:true, children: [
+      { id:'old_fashioned', swap:'vermouth → sugar (degenerate case)', children: [
+        { id:'oaxaca_old_fashioned', swap:'bourbon → reposado/mezcal, sugar → agave' },
+        { id:'sazerac', swap:"bourbon → rye, + Peychaud's, + absinthe rinse" },
+      ]},
+    ]},
+  ]
+};
+
+// LAYOUT
+function countLeaves(n) { return (!n.children||!n.children.length) ? 1 : n.children.reduce((s,c)=>s+countLeaves(c),0); }
+
+function layoutTree(tree) {
+  const nodes=[], edges=[];
+  function traverse(node,depth,aStart,aEnd,parentId,lineColor) {
+    const id=node.id, lc=node.lineColor||lineColor||null;
+    if(!node.children||!node.children.length) {
+      nodes.push({...node,depth,angle:(aStart+aEnd)/2,_lineColor:lc});
+      if(parentId) edges.push({from:parentId,to:id,lineColor:lc});
+      return;
+    }
+    const cls=node.children.map(c=>countLeaves(c)), tot=cls.reduce((a,b)=>a+b,0);
+    nodes.push({...node,depth,angle:(aStart+aEnd)/2,_lineColor:lc});
+    if(parentId) edges.push({from:parentId,to:id,lineColor:lc});
+    let cur=aStart;
+    node.children.forEach((ch,i)=>{
+      const f=cls[i]/tot, cEnd=cur+f*(aEnd-aStart);
+      traverse(ch,depth+1,cur,cEnd,id,lc);
+      cur=cEnd;
+    });
+  }
+  nodes.push({...tree,depth:0,angle:-Math.PI/2,_lineColor:null});
+  const main=tree.children.filter(c=>!c.degenerate), deg=tree.children.filter(c=>c.degenerate);
+  const mLeaves=main.reduce((s,c)=>s+countLeaves(c),0);
+  const aS=-176*Math.PI/180, aE=-4*Math.PI/180;
+  let cur=aS;
+  main.forEach(ch=>{ const l=countLeaves(ch),f=l/mLeaves,cE=cur+f*(aE-aS); traverse(ch,1,cur,cE,tree.id,ch.lineColor||null); cur=cE; });
+  if(deg.length) {
+    const dL=deg.reduce((s,c)=>s+countLeaves(c),0), dS=40*Math.PI/180, dE=140*Math.PI/180;
+    let dC=dS;
+    deg.forEach(ch=>{ const l=countLeaves(ch),f=l/dL,cE=dC+f*(dE-dS); traverse(ch,1,dC,cE,tree.id,null); dC=cE; });
+  }
+  return {nodes,edges};
+}
+
+function renderCladogram(containerId, tree, familyColor, rp) {
+  const container=document.getElementById(containerId);
+  const {nodes,edges}=layoutTree(tree);
+  const width=Math.min(1200,window.innerWidth-40);
+  const maxD=Math.max(...nodes.map(n=>n.depth));
+  const maxR=(rp[maxD]||rp[rp.length-1])+70;
+  const height=maxR*2+80;
+  const cx=width/2, cy=height/2+20;
+  const nodeMap={};
+  nodes.forEach(n=>{ const r=rp[n.depth]||0, x=cx+r*Math.cos(n.angle), y=cy+r*Math.sin(n.angle); nodeMap[n.id]={...n,x,y,r}; });
+  // Store parent refs
+  edges.forEach(e=>{ if(nodeMap[e.to]) nodeMap[e.to]._parentId=e.from; });
+
+  const NS='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(NS,'svg');
+  svg.setAttribute('width',width); svg.setAttribute('height',height);
+  svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
+  svg.classList.add('tree-svg');
+
+  // Ring guides
+  for(let d=1;d<=maxD;d++){ if(!rp[d]) continue;
+    const c=document.createElementNS(NS,'circle');
+    c.setAttribute('cx',cx);c.setAttribute('cy',cy);c.setAttribute('r',rp[d]);
+    c.setAttribute('fill','none');c.setAttribute('stroke','#131110');c.setAttribute('stroke-width','0.5');
+    svg.appendChild(c);
+  }
+
+  // Edges
+  edges.forEach(e=>{
+    const from=nodeMap[e.from],to=nodeMap[e.to]; if(!from||!to) return;
+    const isDeg=to.degenerate||from.degenerate;
+    const lc=e.lineColor||familyColor, lo=isDeg?0.25:0.55, lw=isDeg?1.2:1.8;
+    const midR=from.r||0, midX=cx+midR*Math.cos(to.angle), midY=cy+midR*Math.sin(to.angle);
+    if(midR>0&&Math.abs(from.angle-to.angle)>0.005){
+      const x1=cx+midR*Math.cos(from.angle),y1=cy+midR*Math.sin(from.angle);
+      const la=Math.abs(to.angle-from.angle)>Math.PI?1:0, sw=to.angle>from.angle?1:0;
+      const p=document.createElementNS(NS,'path');
+      p.setAttribute('d',`M ${x1} ${y1} A ${midR} ${midR} 0 ${la} ${sw} ${midX} ${midY}`);
+      p.setAttribute('fill','none');p.setAttribute('stroke',lc);p.setAttribute('stroke-width',lw);p.setAttribute('stroke-opacity',lo);
+      if(isDeg) p.setAttribute('stroke-dasharray','4,6');
+      svg.appendChild(p);
+    }
+    const l=document.createElementNS(NS,'line');
+    l.setAttribute('x1',midX);l.setAttribute('y1',midY);l.setAttribute('x2',to.x);l.setAttribute('y2',to.y);
+    l.setAttribute('stroke',lc);l.setAttribute('stroke-width',lw);l.setAttribute('stroke-opacity',lo);
+    if(isDeg) l.setAttribute('stroke-dasharray','4,6');
+    svg.appendChild(l);
+  });
+
+  // Nodes
+  Object.values(nodeMap).forEach(n=>{
+    if(n.isRoot){
+      // Just a small dot, no label
+      const d=document.createElementNS(NS,'circle');
+      d.setAttribute('cx',cx);d.setAttribute('cy',cy);d.setAttribute('r',3);
+      d.setAttribute('fill',familyColor);d.setAttribute('fill-opacity','0.5');
+      svg.appendChild(d);
+      return;
+    }
+    if(n.isBranch){
+      if(n.noLabel||n.passthrough) return;
+      // Label centered on the line between parent ring and this ring
+      const pR=n._parentId?(nodeMap[n._parentId]?.r||0):0;
+      const labelR=(pR+n.r)/2;
+      const lx=cx+labelR*Math.cos(n.angle), ly=cy+labelR*Math.sin(n.angle);
+      let ad=n.angle*180/Math.PI, rot=ad;
+      if(ad<-90||ad>90) rot+=180;
+      const isDeg=n.degenerate;
+      let col=isDeg?'#7a6e60':'#b0a898';
+      if(n.citrusLabel&&n.lineColor===LEMON) col=LEMON;
+      if(n.citrusLabel&&n.lineColor===LIME) col=LIME;
+      const fs=n.citrusLabel?'7.5':'9';
+      const t=document.createElementNS(NS,'text');
+      t.setAttribute('x',lx);t.setAttribute('y',ly);
+      t.setAttribute('font-family',"'JetBrains Mono', monospace");
+      t.setAttribute('font-size',fs);t.setAttribute('font-weight','400');
+      t.setAttribute('letter-spacing','0.1em');t.setAttribute('fill',col);
+      t.setAttribute('stroke','#0a0a0a');t.setAttribute('stroke-width','5');
+      t.setAttribute('stroke-linejoin','round');t.setAttribute('paint-order','stroke');
+      t.setAttribute('dominant-baseline','middle');t.setAttribute('text-anchor','middle');
+      t.setAttribute('transform',`rotate(${rot}, ${lx}, ${ly})`);
+      t.textContent=n.label;
+      svg.appendChild(t);
+      return;
+    }
+    // Cocktail node
+    const isDeg=n.degenerate, nc=isDeg?'#9a7a5a':getSpiritColor(n.id), dr=5;
+    const g=document.createElementNS(NS,'g'); g.style.cursor='pointer';
+    const c=document.createElementNS(NS,'circle');
+    c.setAttribute('cx',n.x);c.setAttribute('cy',n.y);c.setAttribute('r',dr);
+    c.setAttribute('fill',nc);c.setAttribute('stroke','#0a0a0a');c.setAttribute('stroke-width','2');
+    g.appendChild(c);
+    const ld=dr+8, lx=n.x+ld*Math.cos(n.angle), ly=n.y+ld*Math.sin(n.angle);
+    let ad=n.angle*180/Math.PI, an='start';
+    if(ad<-90||ad>90){ad+=180;an='end';}
+    const t=document.createElementNS(NS,'text');
+    t.setAttribute('x',lx);t.setAttribute('y',ly);
+    t.setAttribute('font-family',"'DM Sans', sans-serif");t.setAttribute('font-size','11.5');
+    t.setAttribute('font-weight','400');t.setAttribute('fill',isDeg?'#8a7e70':'#c0b8ac');
+    t.setAttribute('stroke','#0a0a0a');t.setAttribute('stroke-width','3.5');
+    t.setAttribute('stroke-linejoin','round');t.setAttribute('paint-order','stroke');
+    t.setAttribute('dominant-baseline','middle');t.setAttribute('text-anchor',an);
+    t.setAttribute('transform',`rotate(${ad}, ${lx}, ${ly})`);
+    t.textContent=prettyName(n.id);
+    g.appendChild(t);
+    g.addEventListener('mouseenter',e=>{c.setAttribute('r',dr*1.6);t.setAttribute('fill','#f5f0e8');showTooltip(n.id,n.swap,e.clientX,e.clientY);});
+    g.addEventListener('mouseleave',()=>{c.setAttribute('r',dr);t.setAttribute('fill',isDeg?'#8a7e70':'#c0b8ac');document.getElementById('tooltip').classList.remove('visible');});
+    g.addEventListener('mousemove',e=>positionTooltip(e.clientX,e.clientY));
+    svg.appendChild(g);
+  });
+  container.appendChild(svg);
+}
+
+function showTooltip(key,swap,mx,my) {
+  const r=recipes[key]; if(!r) return;
+  const tt=document.getElementById('tooltip');
+  document.getElementById('tt-name').textContent=prettyName(key);
+  document.getElementById('tt-swap').textContent=swap||'';
+  document.getElementById('tt-method').textContent=`${r.method} · ${r.served.replace('_',' ')}`;
+  const comp=document.getElementById('tt-components'); comp.innerHTML='';
+  r.components.forEach(c=>{const d=document.createElement('div');d.className='tt-comp';d.innerHTML=`<span class="tt-role">${c.role}</span><span class="tt-ingredient">${prettyIngredient(c.ingredient)}</span><span class="tt-ml">${c.ml?c.ml+' ml':'dash'}</span>`;comp.appendChild(d);});
+  positionTooltip(mx,my); tt.classList.add('visible');
+}
+function positionTooltip(mx,my) {
+  const tt=document.getElementById('tooltip');
+  let x=mx+18,y=my-8; if(x+310>window.innerWidth)x=mx-320; if(y+200>window.innerHeight)y=my-200; if(y<8)y=8;
+  tt.style.left=x+'px'; tt.style.top=y+'px';
+}
+function buildLegend() {
+  const el=document.getElementById('legend');
+  [['gin','Gin'],['rye_whiskey','Rye'],['bourbon','Bourbon'],['tequila_blanco','Tequila'],['mezcal','Mezcal'],['white_rum','Rum'],['aged_rum','Aged Rum'],['cognac','Cognac'],['scotch','Scotch'],['irish_whiskey','Irish']].forEach(([s,l])=>{const c=spiritColors[s];if(!c)return;const d=document.createElement('div');d.className='legend-item';d.innerHTML=`<div class="legend-dot" style="background:${c}"></div>${l}`;el.appendChild(d);});
+  [[LEMON,'Lemon'],[LIME,'Lime']].forEach(([c,l])=>{const d=document.createElement('div');d.className='legend-item';d.innerHTML=`<div class="legend-line" style="background:${c}"></div>${l}`;el.appendChild(d);});
+}
+
+// Ring positions: [depth0, depth1, depth2, depth3, depth4, depth5]
+// Sour: 0=center, 1=spirit(80), 2=citrus(140), 3=cocktail(215), 4=variation(300), 5=deep(385)
+renderCladogram('sour-tree', sourTree, '#7aaa6e', [0, 80, 140, 215, 300, 385]);
+// Stirred: 0=center, 1=spirit(70), 2=cocktail(160), 3=variation(255), 4=deep(345)
+renderCladogram('stirred-tree', stirredTree, '#c4956a', [0, 70, 160, 255, 345]);
+buildLegend();
+</script>
+</body>
+</html>

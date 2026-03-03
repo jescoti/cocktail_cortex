@@ -597,12 +597,7 @@ input[type="range"]::-webkit-slider-thumb {
     <div class="panel-title">Manual Controls</div>
 
     <div class="control-group">
-      <div class="control-label">Embedding Strategy</div>
-      <select id="strategy-select"></select>
-    </div>
-
-    <div class="control-group">
-      <div class="control-label">Clustering Family</div>
+      <div class="control-label">Strategy</div>
       <select id="clustering-family-select"></select>
     </div>
 
@@ -1334,96 +1329,41 @@ function toggleCluster(el, cid) {
 }
 
 // ─── POPULATE CONTROLS ───
-function populateStrategySelect() {
-  const sel = document.getElementById('strategy-select');
 
-  const groups = {
-    'Key Strategies': ['blend', 'perceptual', 'role_slot'],
-    'Alpha Spectrum (Flavor → Structure)': [],
-  };
-
-  for (const k of Object.keys(DATA.strategies).sort()) {
-    if (k.startsWith('blend_struct_a')) {
-      groups['Alpha Spectrum (Flavor → Structure)'].push(k);
-    }
-  }
-  // Add blend_struct if present
-  if (DATA.strategies['blend_struct'] && !groups['Key Strategies'].includes('blend_struct')) {
-    groups['Key Strategies'].splice(1, 0, 'blend_struct');
-  }
-
-  sel.innerHTML = '';
-  for (const [groupName, keys] of Object.entries(groups)) {
-    const optgroup = document.createElement('optgroup');
-    optgroup.label = groupName;
-    for (const k of keys) {
-      if (!DATA.strategies[k]) continue;
-      const opt = document.createElement('option');
-      opt.value = k;
-      // Friendlier name
-      let label = k;
-      if (k === 'blend') label = 'Blend (pure taste)';
-      else if (k === 'blend_struct') label = 'Blend + Structure (α=0.50)';
-      else if (k === 'perceptual') label = 'Perceptual (punchy ingredients)';
-      else if (k === 'role_slot') label = 'Role-Slot (base-to-base)';
-      else if (k.startsWith('blend_struct_a')) {
-        const alpha = parseInt(k.replace('blend_struct_a', '')) / 100;
-        label = `α = ${alpha.toFixed(2)}`;
-      }
-      opt.textContent = label;
-      optgroup.appendChild(opt);
-    }
-    sel.appendChild(optgroup);
-  }
-
-  sel.value = state.strategy;
-}
+// Map each clustering family to its natural embedding strategy
+const FAMILY_TO_EMBEDDING = {};
 
 function populateClusteringFamilySelect() {
   const sel = document.getElementById('clustering-family-select');
 
-  // Extract families
+  // Extract families and build family -> embedding mapping
   const families = {};
-  for (const key of Object.keys(DATA.clusterings)) {
+  for (const [key, cdata] of Object.entries(DATA.clusterings)) {
     // e.g. alpha_0.0_k=8 -> family = alpha_0.0
     const parts = key.split('_k=');
     if (parts.length === 2) {
       const family = parts[0];
       if (!families[family]) families[family] = [];
       families[family].push(parseInt(parts[1]));
+      if (!FAMILY_TO_EMBEDDING[family] && cdata.strategy) {
+        FAMILY_TO_EMBEDDING[family] = cdata.strategy;
+      }
     }
   }
 
+  // Only show alpha families (tau clusterings lack matching embeddings)
   const alphaFamilies = Object.keys(families).filter(f => f.startsWith('alpha_')).sort((a, b) => {
-    return parseFloat(a.split('_')[1]) - parseFloat(b.split('_')[1]);
-  });
-  const tauFamilies = Object.keys(families).filter(f => f.startsWith('tau_')).sort((a, b) => {
     return parseFloat(a.split('_')[1]) - parseFloat(b.split('_')[1]);
   });
 
   sel.innerHTML = '';
-
-  const alphaGroup = document.createElement('optgroup');
-  alphaGroup.label = 'Alpha (Flavor → Structure)';
   for (const f of alphaFamilies) {
     const opt = document.createElement('option');
     opt.value = f;
     const alphaVal = f.replace('alpha_', '');
     opt.textContent = `Alpha = ${alphaVal}`;
-    alphaGroup.appendChild(opt);
+    sel.appendChild(opt);
   }
-  sel.appendChild(alphaGroup);
-
-  const tauGroup = document.createElement('optgroup');
-  tauGroup.label = 'Tau (Intensity → Volume)';
-  for (const f of tauFamilies) {
-    const opt = document.createElement('option');
-    opt.value = f;
-    const tauVal = f.replace('tau_', '');
-    opt.textContent = `Tau = ${tauVal}`;
-    tauGroup.appendChild(opt);
-  }
-  sel.appendChild(tauGroup);
 
   sel.value = state.clusteringFamily;
 
@@ -1473,7 +1413,6 @@ function activateScenario(scenarioId) {
   resetView();
 
   // Update UI controls to match
-  document.getElementById('strategy-select').value = sc.strategy;
   document.getElementById('clustering-family-select').value = sc.family;
   document.querySelectorAll('.color-by-btn').forEach(b => b.classList.remove('active'));
   document.querySelector('.color-by-btn[data-mode="cluster"]').classList.add('active');
@@ -1507,32 +1446,15 @@ function setupEvents() {
     btn.addEventListener('click', () => activateScenario(btn.dataset.scenario));
   });
 
-  // Strategy
-  document.getElementById('strategy-select').addEventListener('change', e => {
-    state.strategy = e.target.value;
-    clearAnalysisNote();
-    computeTransform();
-    render();
-  });
-
-  // Clustering family
+  // Strategy picker (sets both clustering family and embedding)
   document.getElementById('clustering-family-select').addEventListener('change', e => {
     state.clusteringFamily = e.target.value;
     state.highlightedCluster = null;
+    state.strategy = FAMILY_TO_EMBEDDING[state.clusteringFamily] || state.strategy;
+    resetView();
     clearAnalysisNote();
-
-    // Auto-switch strategy for alpha families
-    if (state.clusteringFamily.startsWith('alpha_')) {
-      const alphaVal = state.clusteringFamily.replace('alpha_', '');
-      const alphaKey = 'blend_struct_a' + String(Math.round(parseFloat(alphaVal) * 100)).padStart(3, '0');
-      if (DATA.strategies[alphaKey]) {
-        state.strategy = alphaKey;
-        document.getElementById('strategy-select').value = alphaKey;
-        computeTransform();
-      }
-    }
-
     updateKSlider();
+    computeTransform();
     updateClusterList();
     updateBottomPanel();
     render();
@@ -1609,23 +1531,6 @@ function setupEvents() {
     render();
   });
 
-  canvas.addEventListener('click', e => {
-    const rect = canvas.getBoundingClientRect();
-    const mx = e.clientX - rect.left;
-    const my = e.clientY - rect.top;
-    const hit = hitTest(mx, my);
-
-    if (hit) {
-      state.selectedCocktail = hit === state.selectedCocktail ? null : hit;
-    } else {
-      state.selectedCocktail = null;
-      state.highlightedCluster = null;
-      document.querySelectorAll('.cluster-item').forEach(e => e.classList.remove('expanded', 'active'));
-    }
-    updateBottomPanel();
-    render();
-  });
-
   // Zoom (scroll wheel)
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
@@ -1634,7 +1539,6 @@ function setupEvents() {
     const my = e.clientY - rect.top;
     const zoomFactor = e.deltaY < 0 ? 1.1 : 1 / 1.1;
     const newZoom = Math.max(0.3, Math.min(5, view.zoom * zoomFactor));
-    // Zoom toward mouse position
     const ratio = newZoom / view.zoom;
     view.panX = mx - ratio * (mx - view.panX - canvasW / 2) - canvasW / 2;
     view.panY = my - ratio * (my - view.panY - canvasH / 2) - canvasH / 2;
@@ -1643,27 +1547,49 @@ function setupEvents() {
     render();
   }, { passive: false });
 
-  // Pan (middle-click or shift+drag)
+  // Click-drag to pan, click (no drag) to select/deselect
+  let dragMoved = false;
   canvas.addEventListener('mousedown', e => {
-    if (e.button === 1 || e.shiftKey) {
-      isPanning = true;
-      panStartX = e.clientX; panStartY = e.clientY;
-      panStartVX = view.panX; panStartVY = view.panY;
-      canvas.style.cursor = 'grabbing';
-      e.preventDefault();
-    }
+    if (e.button !== 0) return;
+    isPanning = true;
+    dragMoved = false;
+    panStartX = e.clientX; panStartY = e.clientY;
+    panStartVX = view.panX; panStartVY = view.panY;
   });
   window.addEventListener('mousemove', e => {
     if (!isPanning) return;
-    view.panX = panStartVX + (e.clientX - panStartX);
-    view.panY = panStartVY + (e.clientY - panStartY);
-    computeTransform();
-    render();
+    const dx = e.clientX - panStartX;
+    const dy = e.clientY - panStartY;
+    if (!dragMoved && Math.abs(dx) + Math.abs(dy) > 4) {
+      dragMoved = true;
+      canvas.style.cursor = 'grabbing';
+    }
+    if (dragMoved) {
+      view.panX = panStartVX + dx;
+      view.panY = panStartVY + dy;
+      computeTransform();
+      render();
+    }
   });
   window.addEventListener('mouseup', e => {
-    if (isPanning) {
-      isPanning = false;
-      canvas.style.cursor = 'crosshair';
+    if (!isPanning) return;
+    isPanning = false;
+    canvas.style.cursor = 'crosshair';
+    if (!dragMoved) {
+      // It was a click, not a drag — handle selection
+      const rect = canvas.getBoundingClientRect();
+      const mx = panStartX - rect.left;
+      const my = panStartY - rect.top;
+      const hit = hitTest(mx, my);
+      if (hit) {
+        state.selectedCocktail = hit === state.selectedCocktail ? null : hit;
+      } else {
+        state.selectedCocktail = null;
+        state.highlightedCluster = null;
+        document.querySelectorAll('.cluster-item').forEach(e => e.classList.remove('expanded', 'active'));
+      }
+      updateBottomPanel();
+      render();
     }
   });
 
@@ -1682,7 +1608,6 @@ function setupEvents() {
 
 // ─── INIT ───
 function init() {
-  populateStrategySelect();
   populateClusteringFamilySelect();
   setupEvents();
   // Activate default scenario after controls are populated

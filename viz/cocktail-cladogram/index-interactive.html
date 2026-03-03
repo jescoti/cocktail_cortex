@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interactive Cocktail Cladogram</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@300;400&family=DM+Sans:wght@300;400;500&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0a0a0a;
+    color: #e8e4dc;
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+
+  .container {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  #svg-container {
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+
+  #svg-container.dragging {
+    cursor: grabbing;
+  }
+
+  .control-panel {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    background: rgba(21, 19, 17, 0.95);
+    border: 1px solid #2a2620;
+    border-radius: 8px;
+    padding: 20px;
+    max-width: 300px;
+    z-index: 1000;
+  }
+
+  .control-panel h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    margin-bottom: 15px;
+    color: #f5f0e8;
+  }
+
+  .control-group {
+    margin-bottom: 15px;
+  }
+
+  .control-group label {
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    color: #8a8070;
+    margin-bottom: 5px;
+    text-transform: uppercase;
+  }
+
+  .control-group input[type="range"] {
+    width: 100%;
+    margin-bottom: 5px;
+  }
+
+  .control-group .value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    color: #6a6458;
+    text-align: right;
+  }
+
+  button {
+    background: #2a2620;
+    border: 1px solid #3a3630;
+    color: #c8bfb2;
+    padding: 8px 16px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s;
+  }
+
+  button:hover {
+    background: #3a3630;
+    color: #f5f0e8;
+  }
+
+  .button-group {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  button.primary {
+    background: #7aaa6e;
+    border-color: #6a9a5e;
+    color: #0a0a0a;
+    font-weight: 500;
+  }
+
+  button.primary:hover {
+    background: #8aba7e;
+  }
+
+  .mode-indicator {
+    position: fixed;
+    bottom: 20px;
+    left: 20px;
+    background: rgba(21, 19, 17, 0.95);
+    border: 1px solid #2a2620;
+    border-radius: 4px;
+    padding: 10px 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    color: #8a8070;
+    text-transform: uppercase;
+  }
+
+  .mode-indicator.active {
+    color: #7aaa6e;
+    border-color: #7aaa6e;
+  }
+
+  .tooltip {
+    position: fixed;
+    pointer-events: none;
+    background: rgba(21, 19, 17, 0.98);
+    border: 1px solid #3a3630;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    color: #c8bfb2;
+    z-index: 2000;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .tooltip.visible {
+    opacity: 1;
+  }
+
+  /* Interactive elements */
+  .ring-handle {
+    cursor: ew-resize;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .ring-handle:hover {
+    opacity: 0.4;
+  }
+
+  .branch-group {
+    cursor: move;
+  }
+
+  .branch-group.dragging {
+    opacity: 0.6;
+  }
+
+  .cocktail-node {
+    cursor: pointer;
+  }
+
+  .cocktail-node.draggable {
+    cursor: move;
+  }
+
+  .cocktail-node:hover circle {
+    stroke-width: 3;
+    stroke: #7aaa6e;
+  }
+
+  .ghost-position {
+    opacity: 0.3;
+    stroke-dasharray: 4, 4;
+  }
+
+  #parameter-output {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: rgba(21, 19, 17, 0.95);
+    border: 1px solid #2a2620;
+    border-radius: 8px;
+    padding: 20px;
+    max-width: 400px;
+    max-height: 80vh;
+    overflow-y: auto;
+    z-index: 1000;
+    display: none;
+  }
+
+  #parameter-output.visible {
+    display: block;
+  }
+
+  #parameter-output h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    margin-bottom: 15px;
+    color: #f5f0e8;
+  }
+
+  #parameter-output pre {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    color: #8a8070;
+    background: #0a0a0a;
+    padding: 15px;
+    border-radius: 4px;
+    overflow-x: auto;
+  }
+
+  .close-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: transparent;
+    border: none;
+    color: #6a6458;
+    font-size: 1.2rem;
+    cursor: pointer;
+    padding: 5px;
+  }
+
+  .close-btn:hover {
+    color: #c8bfb2;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div id="svg-container"></div>
+
+  <div class="control-panel">
+    <h3>Cladogram Controls</h3>
+
+    <div class="control-group">
+      <label>Mode</label>
+      <select id="mode-select">
+        <option value="rotate">Rotate Branches</option>
+        <option value="radius">Adjust Ring Radius</option>
+        <option value="reorganize">Reorganize Tree</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label>Family</label>
+      <select id="family-select">
+        <option value="sour">Sour Family</option>
+        <option value="stirred">Stirred Family</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label>Base Scale</label>
+      <input type="range" id="scale-slider" min="0.5" max="2" step="0.05" value="1">
+      <div class="value" id="scale-value">1.0</div>
+    </div>
+
+    <div class="control-group">
+      <label>Angular Spread</label>
+      <input type="range" id="spread-slider" min="120" max="360" step="5" value="180">
+      <div class="value" id="spread-value">180°</div>
+    </div>
+
+    <div class="button-group">
+      <button onclick="resetLayout()">Reset</button>
+      <button onclick="exportParameters()" class="primary">Export</button>
+    </div>
+  </div>
+
+  <div class="mode-indicator" id="mode-indicator">
+    Mode: Rotate Branches
+  </div>
+
+  <div id="parameter-output">
+    <button class="close-btn" onclick="closeExport()">×</button>
+    <h3>Layout Parameters</h3>
+    <pre id="parameter-json"></pre>
+    <div class="button-group">
+      <button onclick="copyParameters()">Copy JSON</button>
+      <button onclick="downloadParameters()">Download</button>
+    </div>
+  </div>
+
+  <div class="tooltip" id="tooltip"></div>
+</div>
+
+<script>
+// Data structures and constants
+const SOUR_COLOR = '#7aaa6e';
+const STIRRED_COLOR = '#c4956a';
+const LEMON_COLOR = '#d4c45a';
+const LIME_COLOR = '#6aaa6e';
+
+// Interactive state
+let currentMode = 'rotate';
+let currentFamily = 'sour';
+let isDragging = false;
+let dragTarget = null;
+let dragStartAngle = 0;
+let dragStartRadius = 0;
+
+// Layout parameters (these will be adjusted and exported)
+let layoutParams = {
+  sour: {
+    rings: [0, 80, 140, 215, 300, 385],
+    branches: {
+      gin: { startAngle: -176, endAngle: -120 },
+      bourbon: { startAngle: -120, endAngle: -80 },
+      cognac: { startAngle: -80, endAngle: -40 },
+      rum: { startAngle: -40, endAngle: -10 },
+      agave: { startAngle: -10, endAngle: -4 }
+    },
+    scale: 1.0,
+    angularSpread: 180
+  },
+  stirred: {
+    rings: [0, 70, 160, 255, 345],
+    branches: {
+      rye: { startAngle: -176, endAngle: -140 },
+      gin_sweet: { startAngle: -140, endAngle: -100 },
+      gin_dry: { startAngle: -100, endAngle: -60 },
+      rum: { startAngle: -60, endAngle: -40 },
+      scotch: { startAngle: -40, endAngle: -20 },
+      irish: { startAngle: -20, endAngle: -4 },
+      degenerate: { startAngle: 40, endAngle: 140 }
+    },
+    scale: 1.0,
+    angularSpread: 180
+  }
+};
+
+// Tree data (simplified for demo - you'd import the full data)
+const sourTree = {
+  id: '_root',
+  isRoot: true,
+  children: [
+    {
+      id: 'gin',
+      label: 'GIN',
+      isBranch: true,
+      children: [
+        { id: 'gin_sour', label: 'Gin Sour' },
+        { id: 'bees_knees', label: "Bee's Knees" },
+        { id: 'white_lady', label: 'White Lady' }
+      ]
+    },
+    {
+      id: 'bourbon',
+      label: 'BOURBON',
+      isBranch: true,
+      children: [
+        { id: 'whiskey_sour', label: 'Whiskey Sour' },
+        { id: 'gold_rush', label: 'Gold Rush' }
+      ]
+    }
+  ]
+};
+
+const stirredTree = {
+  id: '_root',
+  isRoot: true,
+  children: [
+    {
+      id: 'rye',
+      label: 'RYE',
+      isBranch: true,
+      children: [
+        { id: 'manhattan', label: 'Manhattan' },
+        { id: 'brooklyn', label: 'Brooklyn' }
+      ]
+    },
+    {
+      id: 'gin_sweet',
+      label: 'GIN + SWEET',
+      isBranch: true,
+      children: [
+        { id: 'martinez', label: 'Martinez' },
+        { id: 'negroni', label: 'Negroni' }
+      ]
+    }
+  ]
+};
+
+// Initialize
+document.addEventListener('DOMContentLoaded', () => {
+  initializeControls();
+  renderCladogram();
+  setupInteractivity();
+});
+
+function initializeControls() {
+  const modeSelect = document.getElementById('mode-select');
+  const familySelect = document.getElementById('family-select');
+  const scaleSlider = document.getElementById('scale-slider');
+  const spreadSlider = document.getElementById('spread-slider');
+
+  modeSelect.addEventListener('change', (e) => {
+    currentMode = e.target.value;
+    updateModeIndicator();
+    renderCladogram();
+  });
+
+  familySelect.addEventListener('change', (e) => {
+    currentFamily = e.target.value;
+    renderCladogram();
+  });
+
+  scaleSlider.addEventListener('input', (e) => {
+    layoutParams[currentFamily].scale = parseFloat(e.target.value);
+    document.getElementById('scale-value').textContent = e.target.value;
+    renderCladogram();
+  });
+
+  spreadSlider.addEventListener('input', (e) => {
+    layoutParams[currentFamily].angularSpread = parseInt(e.target.value);
+    document.getElementById('spread-value').textContent = e.target.value + '°';
+    recalculateBranchAngles();
+    renderCladogram();
+  });
+}
+
+function recalculateBranchAngles() {
+  const params = layoutParams[currentFamily];
+  const spread = params.angularSpread;
+  const startAngle = -spread + (180 - spread) / 2;
+  const branches = Object.keys(params.branches);
+  const anglePerBranch = spread / branches.length;
+
+  branches.forEach((branch, i) => {
+    params.branches[branch].startAngle = startAngle + i * anglePerBranch;
+    params.branches[branch].endAngle = startAngle + (i + 1) * anglePerBranch;
+  });
+}
+
+function renderCladogram() {
+  const container = document.getElementById('svg-container');
+  container.innerHTML = '';
+
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  const cx = width / 2;
+  const cy = height / 2;
+
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('width', width);
+  svg.setAttribute('height', height);
+
+  const params = layoutParams[currentFamily];
+  const tree = currentFamily === 'sour' ? sourTree : stirredTree;
+  const color = currentFamily === 'sour' ? SOUR_COLOR : STIRRED_COLOR;
+
+  // Render rings (with handles in radius mode)
+  params.rings.forEach((r, i) => {
+    if (i === 0) return; // Skip center
+
+    const scaledR = r * params.scale;
+
+    // Ring guide
+    const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    ring.setAttribute('cx', cx);
+    ring.setAttribute('cy', cy);
+    ring.setAttribute('r', scaledR);
+    ring.setAttribute('fill', 'none');
+    ring.setAttribute('stroke', '#131110');
+    ring.setAttribute('stroke-width', '0.5');
+    svg.appendChild(ring);
+
+    // Ring handle (for radius adjustment)
+    if (currentMode === 'radius') {
+      const handle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      handle.setAttribute('cx', cx);
+      handle.setAttribute('cy', cy);
+      handle.setAttribute('r', scaledR);
+      handle.setAttribute('fill', 'none');
+      handle.setAttribute('stroke', '#7aaa6e');
+      handle.setAttribute('stroke-width', '8');
+      handle.classList.add('ring-handle');
+      handle.dataset.ringIndex = i;
+      svg.appendChild(handle);
+    }
+  });
+
+  // Render tree branches and nodes
+  renderTreeBranch(svg, tree, cx, cy, 0, params, color);
+
+  container.appendChild(svg);
+}
+
+function renderTreeBranch(svg, node, cx, cy, depth, params, color, parentAngle = null) {
+  if (node.isRoot) {
+    // Render root and recurse to children
+    const rootDot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    rootDot.setAttribute('cx', cx);
+    rootDot.setAttribute('cy', cy);
+    rootDot.setAttribute('r', 3);
+    rootDot.setAttribute('fill', color);
+    rootDot.setAttribute('fill-opacity', '0.5');
+    svg.appendChild(rootDot);
+
+    node.children.forEach(child => {
+      const branchParams = params.branches[child.id] || params.branches[child.id.split('_')[0]];
+      if (branchParams) {
+        renderTreeBranch(svg, child, cx, cy, depth + 1, params, color,
+          (branchParams.startAngle + branchParams.endAngle) / 2);
+      }
+    });
+  } else if (node.isBranch) {
+    // Render branch label and connections
+    const r = params.rings[depth] * params.scale;
+    const angle = parentAngle * Math.PI / 180;
+    const x = cx + r * Math.cos(angle);
+    const y = cy + r * Math.sin(angle);
+
+    // Branch group (draggable in rotate mode)
+    const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    if (currentMode === 'rotate') {
+      group.classList.add('branch-group');
+      group.dataset.branchId = node.id;
+    }
+
+    // Branch label
+    const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    label.setAttribute('x', x);
+    label.setAttribute('y', y);
+    label.setAttribute('text-anchor', 'middle');
+    label.setAttribute('dominant-baseline', 'middle');
+    label.setAttribute('font-family', 'JetBrains Mono, monospace');
+    label.setAttribute('font-size', '9');
+    label.setAttribute('fill', '#b0a898');
+    label.setAttribute('stroke', '#0a0a0a');
+    label.setAttribute('stroke-width', '4');
+    label.setAttribute('paint-order', 'stroke');
+    label.textContent = node.label;
+    group.appendChild(label);
+
+    svg.appendChild(group);
+
+    // Render children
+    if (node.children) {
+      node.children.forEach((child, i) => {
+        const childDepth = depth + 1;
+        const childR = params.rings[childDepth] * params.scale;
+        const childAngle = parentAngle + (i - (node.children.length - 1) / 2) * 10;
+        const childAngleRad = childAngle * Math.PI / 180;
+        const childX = cx + childR * Math.cos(childAngleRad);
+        const childY = cy + childR * Math.sin(childAngleRad);
+
+        // Connection line
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', x);
+        line.setAttribute('y1', y);
+        line.setAttribute('x2', childX);
+        line.setAttribute('y2', childY);
+        line.setAttribute('stroke', color);
+        line.setAttribute('stroke-width', '1.5');
+        line.setAttribute('stroke-opacity', '0.4');
+        svg.appendChild(line);
+
+        // Cocktail node
+        const cocktailNode = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        cocktailNode.classList.add('cocktail-node');
+        if (currentMode === 'reorganize') {
+          cocktailNode.classList.add('draggable');
+        }
+        cocktailNode.dataset.nodeId = child.id;
+
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('cx', childX);
+        circle.setAttribute('cy', childY);
+        circle.setAttribute('r', 5);
+        circle.setAttribute('fill', '#9090a0');
+        circle.setAttribute('stroke', '#0a0a0a');
+        circle.setAttribute('stroke-width', '2');
+        cocktailNode.appendChild(circle);
+
+        const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        text.setAttribute('x', childX + 10);
+        text.setAttribute('y', childY);
+        text.setAttribute('font-family', 'DM Sans, sans-serif');
+        text.setAttribute('font-size', '11');
+        text.setAttribute('fill', '#c0b8ac');
+        text.setAttribute('stroke', '#0a0a0a');
+        text.setAttribute('stroke-width', '3');
+        text.setAttribute('paint-order', 'stroke');
+        text.textContent = child.label;
+        cocktailNode.appendChild(text);
+
+        svg.appendChild(cocktailNode);
+      });
+    }
+  }
+}
+
+function setupInteractivity() {
+  const container = document.getElementById('svg-container');
+
+  container.addEventListener('mousedown', handleMouseDown);
+  container.addEventListener('mousemove', handleMouseMove);
+  container.addEventListener('mouseup', handleMouseUp);
+  container.addEventListener('mouseleave', handleMouseUp);
+}
+
+function handleMouseDown(e) {
+  if (currentMode === 'rotate') {
+    const branchGroup = e.target.closest('.branch-group');
+    if (branchGroup) {
+      isDragging = true;
+      dragTarget = branchGroup;
+      dragStartAngle = Math.atan2(e.clientY - window.innerHeight / 2,
+                                  e.clientX - window.innerWidth / 2);
+      document.getElementById('svg-container').classList.add('dragging');
+    }
+  } else if (currentMode === 'radius') {
+    const ringHandle = e.target.closest('.ring-handle');
+    if (ringHandle) {
+      isDragging = true;
+      dragTarget = ringHandle;
+      dragStartRadius = Math.sqrt(
+        Math.pow(e.clientX - window.innerWidth / 2, 2) +
+        Math.pow(e.clientY - window.innerHeight / 2, 2)
+      );
+    }
+  } else if (currentMode === 'reorganize') {
+    const cocktailNode = e.target.closest('.draggable');
+    if (cocktailNode) {
+      isDragging = true;
+      dragTarget = cocktailNode;
+      cocktailNode.classList.add('dragging');
+    }
+  }
+}
+
+function handleMouseMove(e) {
+  if (!isDragging || !dragTarget) return;
+
+  if (currentMode === 'rotate') {
+    const currentAngle = Math.atan2(e.clientY - window.innerHeight / 2,
+                                    e.clientX - window.innerWidth / 2);
+    const deltaAngle = (currentAngle - dragStartAngle) * 180 / Math.PI;
+
+    const branchId = dragTarget.dataset.branchId;
+    const params = layoutParams[currentFamily];
+    if (params.branches[branchId]) {
+      params.branches[branchId].startAngle += deltaAngle;
+      params.branches[branchId].endAngle += deltaAngle;
+      dragStartAngle = currentAngle;
+      renderCladogram();
+    }
+  } else if (currentMode === 'radius') {
+    const currentRadius = Math.sqrt(
+      Math.pow(e.clientX - window.innerWidth / 2, 2) +
+      Math.pow(e.clientY - window.innerHeight / 2, 2)
+    );
+    const deltaRadius = currentRadius - dragStartRadius;
+
+    const ringIndex = parseInt(dragTarget.dataset.ringIndex);
+    const params = layoutParams[currentFamily];
+    params.rings[ringIndex] = Math.max(50, params.rings[ringIndex] + deltaRadius / params.scale);
+    dragStartRadius = currentRadius;
+    renderCladogram();
+  } else if (currentMode === 'reorganize') {
+    // Show ghost position for reorganization
+    showGhostPosition(e.clientX, e.clientY);
+  }
+}
+
+function handleMouseUp(e) {
+  if (isDragging && currentMode === 'reorganize' && dragTarget) {
+    // Snap to new position in tree structure
+    snapToPosition(e.clientX, e.clientY);
+    dragTarget.classList.remove('dragging');
+  }
+
+  isDragging = false;
+  dragTarget = null;
+  document.getElementById('svg-container').classList.remove('dragging');
+}
+
+function showGhostPosition(x, y) {
+  // Show where the node would snap to
+  // This would calculate nearest valid position in tree
+}
+
+function snapToPosition(x, y) {
+  // Reorganize tree structure based on drop position
+  // This would update the tree data and re-render
+}
+
+function updateModeIndicator() {
+  const indicator = document.getElementById('mode-indicator');
+  const modeText = {
+    'rotate': 'Rotate Branches',
+    'radius': 'Adjust Ring Radius',
+    'reorganize': 'Reorganize Tree'
+  };
+  indicator.textContent = 'Mode: ' + modeText[currentMode];
+  indicator.className = 'mode-indicator';
+  if (currentMode !== 'rotate') {
+    indicator.classList.add('active');
+  }
+}
+
+function resetLayout() {
+  // Reset to default parameters
+  layoutParams = {
+    sour: {
+      rings: [0, 80, 140, 215, 300, 385],
+      branches: {
+        gin: { startAngle: -176, endAngle: -120 },
+        bourbon: { startAngle: -120, endAngle: -80 },
+        cognac: { startAngle: -80, endAngle: -40 },
+        rum: { startAngle: -40, endAngle: -10 },
+        agave: { startAngle: -10, endAngle: -4 }
+      },
+      scale: 1.0,
+      angularSpread: 180
+    },
+    stirred: {
+      rings: [0, 70, 160, 255, 345],
+      branches: {
+        rye: { startAngle: -176, endAngle: -140 },
+        gin_sweet: { startAngle: -140, endAngle: -100 },
+        gin_dry: { startAngle: -100, endAngle: -60 },
+        rum: { startAngle: -60, endAngle: -40 },
+        scotch: { startAngle: -40, endAngle: -20 },
+        irish: { startAngle: -20, endAngle: -4 },
+        degenerate: { startAngle: 40, endAngle: 140 }
+      },
+      scale: 1.0,
+      angularSpread: 180
+    }
+  };
+
+  document.getElementById('scale-slider').value = 1;
+  document.getElementById('scale-value').textContent = '1.0';
+  document.getElementById('spread-slider').value = 180;
+  document.getElementById('spread-value').textContent = '180°';
+
+  renderCladogram();
+}
+
+function exportParameters() {
+  const output = document.getElementById('parameter-output');
+  const json = document.getElementById('parameter-json');
+
+  // Format parameters for export
+  const exportData = {
+    version: '1.0',
+    timestamp: new Date().toISOString(),
+    families: layoutParams
+  };
+
+  json.textContent = JSON.stringify(exportData, null, 2);
+  output.classList.add('visible');
+}
+
+function closeExport() {
+  document.getElementById('parameter-output').classList.remove('visible');
+}
+
+function copyParameters() {
+  const json = document.getElementById('parameter-json').textContent;
+  navigator.clipboard.writeText(json).then(() => {
+    showTooltip('Copied to clipboard!', event.clientX, event.clientY);
+    setTimeout(() => hideTooltip(), 2000);
+  });
+}
+
+function downloadParameters() {
+  const json = document.getElementById('parameter-json').textContent;
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `cladogram-params-${Date.now()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function showTooltip(text, x, y) {
+  const tooltip = document.getElementById('tooltip');
+  tooltip.textContent = text;
+  tooltip.style.left = x + 10 + 'px';
+  tooltip.style.top = y - 30 + 'px';
+  tooltip.classList.add('visible');
+}
+
+function hideTooltip() {
+  document.getElementById('tooltip').classList.remove('visible');
+}
+</script>
+</body>
+</html>
