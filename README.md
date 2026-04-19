@@ -355,11 +355,7 @@ python -m http.server 8000
 
 ## Deployment
 
-This project supports two deployment strategies:
-
-### Option 1: Static Hosting (DreamHost, GitHub Pages, etc.)
-
-The `public/` directory contains a completely static version ready for deployment:
+The site is deployed as a static bundle from `public/` to DreamHost (cocktail-cartography.com):
 
 ```bash
 # Test locally
@@ -367,26 +363,12 @@ cd public && python3 -m http.server 8888
 # → open http://localhost:8888
 
 # Deploy to DreamHost via rsync
-./deploy.sh <username> cocktail-cartography.com
-
-# Or manually upload the public/ directory contents via FTP
+./deploy.sh jessec1000 cocktail-cartography.com
 ```
 
-See [DEPLOY_DREAMHOST.md](DEPLOY_DREAMHOST.md) for detailed DreamHost deployment instructions and [DOMAIN_SETUP.md](DOMAIN_SETUP.md) for domain configuration.
+See [docs/DEPLOYMENT-GUIDE.md](docs/DEPLOYMENT-GUIDE.md) for the full deploy process, domain configuration, and troubleshooting.
 
-### Option 2: Container Deployment (Fly.io, Heroku, etc.)
-
-The project includes Docker and Fly.io configuration for container-based deployment:
-
-```bash
-# Deploy to Fly.io
-fly deploy
-
-# Point custom domain to Fly.io app
-fly certs add cocktail-cartography.com
-```
-
-The containerized version runs a minimal Express server for compatibility with platform-as-a-service providers.
+> The earlier Fly.io / containerized deployment is preserved under `archive/fly-io/` for reference but is no longer used.
 
 ## Files
 

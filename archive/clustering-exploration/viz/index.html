@@ -2633,7 +2633,7 @@ function initializeTabSwitching() {
 // Fetch & init
 // ────────────────────────────────────────────────────────────────────────────
 
-d3.json("../data/embeddings.json").then(data => {
+d3.json("../../../data/embeddings.json").then(data => {
   DATA = data;
   document.getElementById("loading").style.display = "none";
 
@@ -2644,7 +2644,7 @@ d3.json("../data/embeddings.json").then(data => {
   showFirstVisitModalIfNeeded();
 
   // We also need the taxonomy to build the ingredient panel
-  return d3.json("../data/taxonomy.json").then(taxonomy => {
+  return d3.json("../../../data/taxonomy.json").then(taxonomy => {
     DATA.taxonomy = taxonomy;
     resize();
     updateExplanation();
