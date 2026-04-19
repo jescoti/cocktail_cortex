@@ -344,19 +344,30 @@ let dragTarget = null;
 let dragStartAngle = 0;
 let dragStartRadius = 0;
 let dragData = null;
+let dragMoved = false;     // true if mouse moved meaningfully between down/up
+let pinnedNodeId = null;   // tooltip stays open until user clicks elsewhere
 
 // Adjustable parameters - starting from user-tuned layout
 let layoutParams = {
   sour: {
     rings: [0, 102, 207, 193, 250, 341],
     branchAngles: {
-      "_rum": -0.030285830697639737,
-      "_bourbon": -2.607148068606147,
-      "_gin_lemon": -1.9252104989979564,
-      "_gin_lime": -1.2012036566487043,
-      "_cognac": -3.100404974567719,
-      "_gin": -1.5839414466777428,
-      "_tequila": -0.5796615909932765
+      "_rum": 0.5207692401039824,
+      "_bourbon": 2.6611053348171034,
+      "_gin_lemon": -2.2856546666128383,
+      "_gin_lime": -1.700293504137243,
+      "_cognac": 1.857740983076892,
+      "_gin": -2.0041773231206177,
+      "_tequila": -1.0368803885989002,
+      "_mezcal": -0.37779712737978044,
+      "sidecar": 1.853418769394148,
+      "champs_elysees": 1.675679250523649,
+      "gin_sour": -2.2888958545393394,
+      "white_lady": -2.1272675622109425,
+      "whiskey_sour": 2.678034304735664,
+      "final_ward": 2.829296927684433,
+      "gold_rush": 8.816674826211345,
+      "paper_plane": 2.996374918901171
     },
     labelPositions: {
       "_rum": 12.035105539340577,
@@ -365,29 +376,51 @@ let layoutParams = {
       "_gin": 16.229509186682293,
       "_gin_lemon": -3.9579459494854916
     },
-    neutralEdgeColor: '#5a5652'  // Unlabeled sour edges: neutral, not green
+    neutralEdgeColor: '#5a5652'
   },
   stirred: {
-    rings: [0, 143, 125, 228, 266],
+    rings: [0, 101, 134, 228, 266],
     branchAngles: {
-      "_rum_s": 0.473974907408373,
-      "_gin_dry": 2.949432494940687,
-      "_irish": -0.7455219760447604,
+      "_rum_s": 0.6039698653217503,
+      "_gin_dry": 2.7247941155974083,
+      "_irish": -0.5293172104354323,
       "_rye": -1.5677840772992793,
       "_gin_sweet": -2.56468187100303,
-      "_scotch": -0.40035921854832474
+      "_scotch": -0.14894824079837005,
+      "martini": 2.7278092389842423,
+      "tuxedo": 2.841052154357922,
+      "fifty_fifty_martini": 2.5058397724770836,
+      "alaska": 3.0382407982895487,
+      "palmetto": 0.6060541763880707
     },
     labelPositions: {
       "_irish": 9.712808339171545,
       "_scotch": 10.264109055205424,
       "_rum_s": 5.041806395200126
     },
-    neutralEdgeColor: '#c4956a'  // Stirred edges: keep warm amber
+    neutralEdgeColor: '#c4956a'
   }
 };
 
 // Store original layout for reset
 const defaultParams = JSON.parse(JSON.stringify(layoutParams));
+
+// Persist user adjustments across reloads
+const STORAGE_KEY = 'cocktail-cladogram-layout-v2';
+function saveLayout() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(layoutParams)); } catch(e) {}
+}
+try {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    const parsed = JSON.parse(saved);
+    if (parsed && parsed.sour && parsed.stirred) {
+      // Merge so that any new keys added to defaults stay present
+      layoutParams.sour = Object.assign({}, layoutParams.sour, parsed.sour);
+      layoutParams.stirred = Object.assign({}, layoutParams.stirred, parsed.stirred);
+    }
+  }
+} catch(e) {}
 
 function getSpiritColor(key) {
   const r = recipes[key]; if (!r) return spiritColors._default;
@@ -426,7 +459,7 @@ const sourTree = {
       ]},
     ]},
     { id:'_bourbon', label:'BOURBON', isBranch:true, children: [
-      { id:'_bourbon_pass', isBranch:true, label:'LEMON', citrusLabel:true, lineColor:LEMON, children: [
+      { id:'_bourbon_pass', isBranch:true, tiedToParent:true, label:'LEMON', citrusLabel:true, lineColor:LEMON, children: [
         { id:'whiskey_sour', swap:'the basic', children: [
           { id:'gold_rush', swap:'simple → honey syrup' },
           { id:'final_ward', swap:'gin → rye, lime → lemon' },
@@ -435,19 +468,19 @@ const sourTree = {
       ]},
     ]},
     { id:'_cognac', label:'COGNAC', isBranch:true, children: [
-      { id:'_cognac_pass', isBranch:true, label:'LEMON', citrusLabel:true, lineColor:LEMON, children: [
+      { id:'_cognac_pass', isBranch:true, tiedToParent:true, label:'LEMON', citrusLabel:true, lineColor:LEMON, children: [
         { id:'sidecar', swap:'simple → Cointreau', children: [
           { id:'champs_elysees', swap:'Cointreau → yellow Chartreuse, + simple' },
         ]},
       ]},
     ]},
     { id:'_rum', label:'RUM', isBranch:true, children: [
-      { id:'_rum_pass', isBranch:true, label:'LIME', citrusLabel:true, lineColor:LIME, children: [
+      { id:'_rum_pass', isBranch:true, tiedToParent:true, label:'LIME', citrusLabel:true, lineColor:LIME, children: [
         { id:'daiquiri', swap:'the basic' },
       ]},
     ]},
     { id:'_tequila', label:'TEQUILA', isBranch:true, children: [
-      { id:'_tequila_pass', isBranch:true, label:'LIME', citrusLabel:true, lineColor:LIME, children: [
+      { id:'_tequila_pass', isBranch:true, tiedToParent:true, label:'LIME', citrusLabel:true, lineColor:LIME, children: [
         { id:'tommys_margarita', swap:'the basic (agave syrup)', children: [
           { id:'margarita', swap:'agave → Cointreau' },
           { id:'paloma', swap:'+ grapefruit juice' },
@@ -455,7 +488,7 @@ const sourTree = {
       ]},
     ]},
     { id:'_mezcal', label:'MEZCAL', isBranch:true, children: [
-      { id:'_mezcal_pass', isBranch:true, label:'LIME', citrusLabel:true, lineColor:LIME, children: [
+      { id:'_mezcal_pass', isBranch:true, tiedToParent:true, label:'LIME', citrusLabel:true, lineColor:LIME, children: [
         { id:'mezcal_sour', swap:'the basic', children: [
           { id:'naked_and_famous', swap:'simple → Aperol, + yellow Chartreuse' },
           { id:'division_bell', swap:'simple → Aperol, + maraschino' },
@@ -516,6 +549,21 @@ const stirredTree = {
 };
 
 // Layout functions (modified to support adjustable parameters)
+function collectDescendants(id, tree) {
+  const out = [];
+  function gather(node) {
+    if (!node.children) return;
+    for (const c of node.children) { out.push(c.id); gather(c); }
+  }
+  function find(node) {
+    if (node.id === id) { gather(node); return true; }
+    if (!node.children) return false;
+    for (const c of node.children) if (find(c)) return true;
+    return false;
+  }
+  find(tree);
+  return out;
+}
 function countLeaves(n) {
   return (!n.children||!n.children.length) ? 1 : n.children.reduce((s,c)=>s+countLeaves(c),0);
 }
@@ -527,9 +575,11 @@ function layoutTree(tree, familyName) {
   function traverse(node,depth,aStart,aEnd,parentId,lineColor) {
     const id=node.id, lc=node.lineColor||lineColor||null;
 
-    // Check for adjusted angle for this branch
+    // Check for adjusted angle for this branch. Tied-to-parent nodes
+    // (single-citrus passthroughs) always inherit parent angle — they are
+    // labels on the spirit's radial line, not real branches.
     let adjustedAngle = null;
-    if (params.branchAngles && params.branchAngles[id]) {
+    if (!node.tiedToParent && params.branchAngles && params.branchAngles[id]) {
       adjustedAngle = params.branchAngles[id];
     }
 
@@ -598,8 +648,15 @@ function renderCladogram(containerId, tree, familyColor, familyName) {
   const cx=width/2, cy=height/2+20;
   const nodeMap={};
   nodes.forEach(n=>{
-    const r=params.rings[n.depth]||0,
-          x=cx+r*Math.cos(n.angle),
+    let r=params.rings[n.depth]||0;
+    // Citrus branch nodes are labels on a line, not ring waypoints.
+    // Clamp their r to stay inside the children's ring so the trunk
+    // doesn't hairpin back to the label ring.
+    if (n.citrusLabel) {
+      const childR = params.rings[n.depth + 1];
+      if (childR) r = Math.min(r, childR - 3);
+    }
+    const x=cx+r*Math.cos(n.angle),
           y=cy+r*Math.sin(n.angle);
     nodeMap[n.id]={...n,x,y,r};
   });
@@ -649,11 +706,16 @@ function renderCladogram(containerId, tree, familyColor, familyName) {
     const from=nodeMap[e.from],to=nodeMap[e.to];
     if(!from||!to) return;
     const isDeg=to.degenerate||from.degenerate;
-    const lc=e.lineColor||params.neutralEdgeColor, lo=isDeg?0.25:0.55, lw=isDeg?1.2:1.8;
+    // Full opacity so overlapping segments don't look brighter than single ones
+    const lc=e.lineColor||params.neutralEdgeColor, lo=isDeg?0.4:1, lw=isDeg?1.4:2.2;
     const midR=from.r||0, midX=cx+midR*Math.cos(to.angle), midY=cy+midR*Math.sin(to.angle);
-    if(midR>0&&Math.abs(from.angle-to.angle)>0.005){
+    // Normalize angle difference to [-π, π] so arcs always take the short way.
+    let _diff = to.angle - from.angle;
+    while (_diff > Math.PI) _diff -= 2*Math.PI;
+    while (_diff < -Math.PI) _diff += 2*Math.PI;
+    if(midR>0&&Math.abs(_diff)>0.005){
       const x1=cx+midR*Math.cos(from.angle),y1=cy+midR*Math.sin(from.angle);
-      const la=Math.abs(to.angle-from.angle)>Math.PI?1:0, sw=to.angle>from.angle?1:0;
+      const la=0, sw=_diff>0?1:0;
       const p=document.createElementNS(NS,'path');
       p.setAttribute('d',`M ${x1} ${y1} A ${midR} ${midR} 0 ${la} ${sw} ${midX} ${midY}`);
       p.setAttribute('fill','none');
@@ -722,14 +784,22 @@ function renderCladogram(containerId, tree, familyColor, familyName) {
       t.setAttribute('transform',`rotate(${rot}, ${lx}, ${ly})`);
       t.textContent=n.label;
 
-      // Draggable in Branch mode (rotates whole branch) or Label mode (moves text only)
-      if ((currentMode === 'branches' || currentMode === 'labels') && !n.passthrough) {
+      // Draggable in Branch mode (rotates whole branch) or Label mode (moves text only).
+      // Tied-to-parent citrus (single-citrus spirits) is not a real branch — skip drag.
+      // In Labels mode, citrus labels drag the shared citrus ring, not per-label offset.
+      const canDrag = !n.passthrough && !n.tiedToParent;
+      if ((currentMode === 'branches' || currentMode === 'labels') && canDrag) {
         t.classList.add('draggable-label');
         t.dataset.nodeId = n.id;
         t.dataset.family = familyName;
-        t.dataset.branchAngle = n.angle;     // structural angle (radians)
-        t.dataset.labelOffset = params.labelPositions[n.id] || 0; // current radial nudge
-        t.dataset.dragMode = currentMode === 'branches' ? 'branch' : 'label';
+        t.dataset.branchAngle = n.angle;
+        t.dataset.labelOffset = params.labelPositions[n.id] || 0;
+        if (currentMode === 'labels' && n.citrusLabel) {
+          t.dataset.dragMode = 'citrus-ring';
+          t.dataset.depth = n.depth;
+        } else {
+          t.dataset.dragMode = currentMode === 'branches' ? 'branch' : 'label';
+        }
         t.style.cursor = 'move';
       }
 
@@ -737,10 +807,17 @@ function renderCladogram(containerId, tree, familyColor, familyName) {
       return;
     }
 
-    // Cocktail nodes (same as original)
+    // Cocktail nodes (same as original, plus draggable in Branches mode)
     const isDeg=n.degenerate, nc=isDeg?'#7a6a5a':getSpiritColor(n.id), dr=7;
     const g=document.createElementNS(NS,'g');
-    g.style.cursor='pointer';
+    g.style.cursor= currentMode === 'branches' ? 'move' : 'pointer';
+    if (currentMode === 'branches') {
+      g.classList.add('draggable-label');
+      g.dataset.nodeId = n.id;
+      g.dataset.family = familyName;
+      g.dataset.branchAngle = n.angle;
+      g.dataset.dragMode = 'branch';
+    }
     const c=document.createElementNS(NS,'circle');
     c.setAttribute('cx',n.x);
     c.setAttribute('cy',n.y);
@@ -771,14 +848,21 @@ function renderCladogram(containerId, tree, familyColor, familyName) {
     g.addEventListener('mouseenter',e=>{
       c.setAttribute('r',dr*1.6);
       t.setAttribute('fill','#f5f0e8');
-      showTooltip(n.id,n.swap,e.clientX,e.clientY);
+      if (!pinnedNodeId) showTooltip(n.id,n.swap,e.clientX,e.clientY);
     });
     g.addEventListener('mouseleave',()=>{
       c.setAttribute('r',dr);
       t.setAttribute('fill',isDeg?'#8a7e70':'#c0b8ac');
-      document.getElementById('tooltip').classList.remove('visible');
+      if (!pinnedNodeId) document.getElementById('tooltip').classList.remove('visible');
     });
-    g.addEventListener('mousemove',e=>positionTooltip(e.clientX,e.clientY));
+    g.addEventListener('mousemove',e=>{ if (!pinnedNodeId) positionTooltip(e.clientX,e.clientY); });
+    g.addEventListener('click',e=>{
+      e.stopPropagation();
+      // Only pin if this wasn't the end of a drag
+      if (dragMoved) return;
+      pinnedNodeId = n.id;
+      showTooltip(n.id, n.swap, e.clientX, e.clientY);
+    });
     svg.appendChild(g);
   });
 
@@ -802,6 +886,13 @@ function setupDragHandlers(svg) {
   if (!window._cladoDragInit) {
     document.addEventListener('mousemove', handleDragMove);
     document.addEventListener('mouseup', handleDragEnd);
+    // Click anywhere outside a cocktail → unpin + hide. Cocktail clicks
+    // stopPropagation and handle their own pinning, so they never reach here.
+    document.addEventListener('click', () => {
+      if (!pinnedNodeId) return;
+      pinnedNodeId = null;
+      document.getElementById('tooltip').classList.remove('visible');
+    });
     window._cladoDragInit = true;
   }
 }
@@ -809,7 +900,9 @@ function setupDragHandlers(svg) {
 function handleLabelDragStart(e) {
   e.preventDefault();
   isDragging = true;
-  dragTarget = e.target;
+  dragMoved = false;
+  // Drag starts from the handler target (svg group for cocktails)
+  dragTarget = e.currentTarget;
 
   // Compute tree center in SCREEN (viewport) coordinates while SVG is still attached.
   // We store these and reuse them throughout the drag — re-rendering removes the SVG
@@ -831,9 +924,23 @@ function handleLabelDragStart(e) {
   dragData = { dragMode: mode, nodeId, family, centerX, centerY, viewboxScale, branchAngle };
 
   if (mode === 'branch') {
-    // Angular drag: track angle from center
+    // Angular drag: track angle from center. Also snapshot any descendant
+    // branchAngles so they rotate with the parent.
     dragStartAngle = Math.atan2(e.clientY - centerY, e.clientX - centerX);
     dragData.originalAngle = branchAngle;
+    const tree = family === 'sour' ? sourTree : stirredTree;
+    const descIds = collectDescendants(nodeId, tree);
+    dragData.descendantAngles = {};
+    const ba = layoutParams[family].branchAngles;
+    descIds.forEach(id => { if (ba[id] !== undefined) dragData.descendantAngles[id] = ba[id]; });
+  } else if (mode === 'citrus-ring') {
+    // Citrus label drag: radius of mouse from center sets rings[depth] for whole family
+    dragStartRadius = Math.sqrt(
+      Math.pow(e.clientX - centerX, 2) +
+      Math.pow(e.clientY - centerY, 2)
+    );
+    dragData.depth = parseInt(dragTarget.dataset.depth);
+    dragData.originalRadius = layoutParams[family].rings[dragData.depth];
   } else {
     // Radial drag: project mouse onto the branch's radial direction
     const mouseX = e.clientX - centerX;
@@ -878,14 +985,21 @@ function handleRingDragStart(e) {
 
 function handleDragMove(e) {
   if (!isDragging || !dragData) return;
+  dragMoved = true;
 
   // All coordinate math uses values stored at dragstart — never touches dragTarget.parentElement,
   // which is detached from the DOM after the first re-render and returns wrong getBoundingClientRect.
   if (dragData.dragMode === 'branch') {
-    // Rotate entire branch by angular delta
+    // Rotate entire branch by angular delta; take all descendants with it
     const currentAngle = Math.atan2(e.clientY - dragData.centerY, e.clientX - dragData.centerX);
-    const newAngle = dragData.originalAngle + (currentAngle - dragStartAngle);
-    layoutParams[dragData.family].branchAngles[dragData.nodeId] = newAngle;
+    const delta = currentAngle - dragStartAngle;
+    const ba = layoutParams[dragData.family].branchAngles;
+    ba[dragData.nodeId] = dragData.originalAngle + delta;
+    if (dragData.descendantAngles) {
+      Object.keys(dragData.descendantAngles).forEach(id => {
+        ba[id] = dragData.descendantAngles[id] + delta;
+      });
+    }
   } else if (dragData.dragMode === 'label') {
     // Slide label radially along its branch line (project onto radial direction)
     const mouseX = e.clientX - dragData.centerX;
@@ -893,6 +1007,20 @@ function handleDragMove(e) {
     const currentRadialPos = mouseX * Math.cos(dragData.branchAngle) + mouseY * Math.sin(dragData.branchAngle);
     const deltaViewbox = (currentRadialPos - dragData.originalRadialPos) / dragData.viewboxScale;
     layoutParams[dragData.family].labelPositions[dragData.nodeId] = dragData.originalOffset + deltaViewbox;
+  } else if (dragData.dragMode === 'citrus-ring') {
+    // Drag any LEMON/LIME label to move the shared citrus ring for the whole family.
+    const currentRadius = Math.sqrt(
+      Math.pow(e.clientX - dragData.centerX, 2) +
+      Math.pow(e.clientY - dragData.centerY, 2)
+    );
+    const delta = (currentRadius - dragStartRadius) / dragData.viewboxScale;
+    const newRadius = Math.max(30, dragData.originalRadius + delta);
+    layoutParams[dragData.family].rings[dragData.depth] = Math.round(newRadius);
+    // Clear per-citrus-label offsets so the uniform ring is actually uniform.
+    const lp = layoutParams[dragData.family].labelPositions;
+    Object.keys(lp).forEach(k => {
+      if (k.endsWith('_lemon') || k.endsWith('_lime') || k.endsWith('_pass')) delete lp[k];
+    });
   } else if (dragData.dragMode === 'ring') {
     const currentRadius = Math.sqrt(
       Math.pow(e.clientX - dragData.centerX, 2) +
@@ -915,6 +1043,7 @@ function handleDragEnd(e) {
   if (dragTarget) {
     dragTarget.classList.remove('dragging', 'active');
   }
+  if (isDragging) saveLayout();
   isDragging = false;
   dragTarget = null;
   dragData = null;
@@ -980,11 +1109,11 @@ document.querySelectorAll('.mode-btn').forEach(btn => {
     // Update instructions
     const instructions = document.getElementById('mode-instructions');
     if (currentMode === 'branches') {
-      instructions.innerHTML = '<strong>Branch Mode:</strong> Drag a branch label (GIN, RYE…) to rotate the entire branch and its cocktails.';
+      instructions.innerHTML = '<strong>Branch Mode:</strong> Drag any label or cocktail to rotate it (and its children) around the center.';
     } else if (currentMode === 'rings') {
       instructions.innerHTML = '<strong>Ring Mode:</strong> Drag a ring guide to adjust its radius — all nodes on that ring move together.';
     } else {
-      instructions.innerHTML = '<strong>Label Mode:</strong> Drag a branch label to reposition its text without moving the branch or cocktails.';
+      instructions.innerHTML = '<strong>Label Mode:</strong> Drag a spirit label to nudge its text; drag a LEMON/LIME label to move the whole citrus ring.';
     }
 
     // Re-render with new mode
@@ -1035,6 +1164,7 @@ function copyParameters() {
 
 function resetLayout() {
   layoutParams = JSON.parse(JSON.stringify(defaultParams));
+  try { localStorage.removeItem(STORAGE_KEY); } catch(e) {}
   renderCladogram('sour-tree', sourTree, '#7aaa6e', 'sour');
   renderCladogram('stirred-tree', stirredTree, '#c4956a', 'stirred');
 }

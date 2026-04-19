@@ -17,45 +17,33 @@ Wine-based modifiers (vermouth, Campari, heavy amari) have tannins that clash wi
 
 ### Files
 
-- `index.html` — The built visualization (recipes JSON is inlined). Open directly in a browser.
-- `index-template.html` — The HTML with `RECIPES_PLACEHOLDER` where the JSON goes. Use this as the source of truth for code changes.
-- `recipes.json` — 102 canonical cocktail recipes with components, roles, measures, methods, and garnishes.
+- `index-adjustable.html` — **The canonical source.** Interactive tuning tool with drag-to-position branches, pinch/wheel zoom, and localStorage persistence. Edit layout here; the tuned parameters are then baked into the deployed version as defaults. Recipes JSON is inlined.
+- `recipes.json` — 102 canonical cocktail recipes with components, roles, measures, methods, and garnishes. Used as the inlined data in `index-adjustable.html` and `public/index.html`.
 - `ingredients.xlsx` — Ingredient database with flavor profiles.
 - `cocktail_class_brief.md` — The teaching brief for the cocktail class this supports.
+- `archive/` — Superseded iterations (v2/v3/v4, old `index.html` + `index-template.html` + `index-interactive.html`). Kept for reference only; not referenced by deployment.
 
-### Build
+### Deployed output
 
-To rebuild `index.html` from the template + JSON:
-
-```python
-import json
-with open('recipes.json') as f:
-    recipes = json.load(f)
-with open('index-template.html') as f:
-    html = f.read()
-html = html.replace('RECIPES_PLACEHOLDER', json.dumps(recipes))
-with open('index.html', 'w') as f:
-    f.write(html)
-```
+The production page is at `public/index.html` (served at https://cocktail-cartography.com). It's a tabbed iPad-friendly version with the Sour/Stirred families as separate tabs, baked-in parameters (no adjustable controls), and a locked frame with pinch-zoom on the tree. When you re-tune layout in `index-adjustable.html`, copy the exported JSON into the `layoutParams` block of both `index-adjustable.html` (for future Reset target) and `public/index.html` (for the deployed defaults).
 
 ### Visualization Structure
 
-**Sour Family (radial cladogram, upper semicircle):**
-- Center: unlabeled dot
-- Ring 1 (80px): Spirit branches — GIN, BOURBON, COGNAC, RUM, AGAVE
-- Ring 2 (140px): Citrus sub-splits — GIN splits into LEMON/LIME, AGAVE splits into TEQUILA/MEZCAL. Other spirits have invisible passthrough nodes to keep cocktails aligned.
-- Ring 3 (215px): Base cocktails (Gin Sour, Gimlet, Whiskey Sour, Sidecar, Daiquiri, Tommy's Margarita, Mezcal Sour)
-- Ring 4 (300px): First variations
-- Ring 5 (385px): Deep variations (Aviation, Corpse Reviver #2, Final Ward)
+Both families render as radial cladograms around a center dot. Current tuned ring radii live in `layoutParams.<family>.rings` inside each HTML; they're adjustable in `index-adjustable.html` and baked into `public/index.html`.
+
+**Sour Family** (rings 1→5, center outward):
+- Spirit branches — GIN, BOURBON, COGNAC, RUM, TEQUILA, MEZCAL
+- Citrus layer — GIN splits into LEMON/LIME; every other spirit has a single-citrus passthrough (LEMON for whiskey/cognac, LIME for rum/agave) that's tied to its spirit's angle, not independently draggable. The citrus ring's radius is clamped to stay inside the cocktail ring.
+- Base cocktails — Gin Sour, Gimlet, Whiskey Sour, Sidecar, Daiquiri, Tommy's Margarita, Mezcal Sour
+- First variations, then deep variations (Aviation, Corpse Reviver #2, Final Ward, Last Word, Paper Plane)
 
 Line colors encode citrus type: yellow = lemon, green = lime.
 
-**Stirred Family (radial cladogram, upper semicircle):**
-- Center: unlabeled dot
-- Ring 1 (70px): Spirit/vermouth branches — RYE, GIN + SWEET, GIN + DRY, RUM, SCOTCH, IRISH
-- Ring 2 (160px): Archetype cocktails (Manhattan, Martinez, Martini, Palmetto, Rob Roy, Tipperary)
-- Ring 3 (255px): Variations
-- Ring 4 (345px): Deep variations (Boulevardier, Mezcal Negroni)
+**Stirred Family** (rings 1→4):
+- Spirit/vermouth branches — RYE, GIN + SWEET, GIN + DRY, RUM, SCOTCH, IRISH
+- Archetype cocktails (Manhattan, Martinez, Martini, Palmetto, Rob Roy, Tipperary)
+- Variations
+- Deep variations (Boulevardier, Mezcal Negroni)
 - Old Fashioned branch: dashed lines, lower semicircle, no label on the branch line.
 
 Lines are the family color (green for sour, amber for stirred). Node dots are colored by base spirit.
@@ -73,10 +61,10 @@ Lines are the family color (green for sour, amber for stirred). Node dots are co
 
 ### Interaction
 
-Hover over any cocktail node to see:
-- Full recipe with roles and measures
-- The specific swap that created this drink from its parent
+- **Desktop**: hover a cocktail node to see its recipe + parent-swap; click to pin the tooltip, click outside to unpin. Wheel to zoom within the tree frame.
+- **iPad** (deployed): tap to pin recipe, tap outside to unpin. Pinch to zoom, one-finger drag to pan when zoomed, double-tap the tree background to reset fit.
+- **Tuning mode** (`index-adjustable.html` only): Branches / Rings / Labels modes let you drag spirit labels, cocktail nodes, citrus rings, and per-node labels. Dragging a spirit branch rotates its whole subtree. Changes persist to localStorage; Export gives the JSON to bake into defaults.
 
 ### Tech
 
-Single-file HTML + inline JS + SVG. No build tools, no dependencies except Google Fonts (Playfair Display, JetBrains Mono, DM Sans). The recipes JSON is inlined in the built version.
+Single-file HTML + inline JS + SVG. No build tools, no dependencies except Google Fonts (Playfair Display, JetBrains Mono, DM Sans). The recipes JSON is inlined directly in the file.

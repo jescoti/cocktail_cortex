@@ -1,2496 +1,968 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cocktail Cartography — Clustering Viz</title>
-  <script src="https://d3js.org/d3.v7.min.js"></script>
-  <style>
-    /* ── Art Deco Design System ─────────────────────────────────── */
-    /* Color palette inspired by Art Deco: rich blacks, golds, cream, and jewel tones */
-    :root {
-      --deco-black: #1a1a1d;
-      --deco-charcoal: #2d2d30;
-      --deco-gold: #D4AF37;
-      --deco-gold-dark: #B8941E;
-      --deco-cream: #F5F5DC;
-      --deco-cream-dark: #E8E8CF;
-      --deco-silver: #C0C0C0;
-      --deco-emerald: #50C878;
-      --deco-sapphire: #0F52BA;
-      --deco-ruby: #E0115F;
-      --deco-bronze: #CD7F32;
-      --text-primary: #F5F5DC;
-      --text-secondary: #C5C5B0;
-      --text-tertiary: #9A9A88;
-      --text-muted: #6B6B60;
-      --border-primary: #D4AF37;
-      --border-secondary: #4a4a3d;
-      --bg-panel: #1a1a1d;
-      --bg-panel-lighter: #2d2d30;
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Two Families of Cocktails · Cocktail Cartography</title>
+<meta name="theme-color" content="#0a0a0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cocktails">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@300;400&family=DM+Sans:wght@300;400;500&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { overflow: hidden; height: 100%; overscroll-behavior: none; }
+  body {
+    background: #0a0a0a; color: #e8e4dc; font-family: 'DM Sans', sans-serif;
+    display: flex; flex-direction: column;
+    touch-action: manipulation;
+  }
+  .family-template { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 0.1em; color: #5a5650; text-align: center; padding: 6px 12px 2px; flex-shrink: 0; }
+  .tree-container { flex: 1; overflow: hidden; position: relative; touch-action: none; }
+  .tree-svg { display: block; margin: 0 auto; transform-origin: 0 0; will-change: transform; }
+  .legend-bar { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; padding: 8px 12px; flex-shrink: 0; border-top: 1px solid #1a1816; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-family: 'JetBrains Mono', monospace; font-size: 0.58rem; letter-spacing: 0.08em; color: #6a6458; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #0a0a0a; }
+  .legend-line { width: 16px; height: 2.5px; border-radius: 1px; }
 
-    /* ── Reset & base ─────────────────────────────────────────── */
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: "Futura", "Century Gothic", "Avenir Next", "Helvetica Neue", Arial, sans-serif;
-      font-size: 13px;
-      background: var(--deco-black);
-      color: var(--text-primary);
-      display: flex;
-      height: 100vh;
-      overflow: hidden;
-      letter-spacing: 0.01em;
-    }
+  /* Tab bar */
+  .tab-bar {
+    display: flex; justify-content: center; gap: 0;
+    border-bottom: 1px solid #1a1816; flex-shrink: 0; background: #0a0a0a;
+  }
+  .tab-btn {
+    background: transparent; border: none; padding: 14px 32px;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 0.18em;
+    text-transform: uppercase; color: #5a5650; cursor: pointer;
+    border-bottom: 2px solid transparent; transition: color 0.15s, border-color 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tab-btn:hover { color: #b0a898; }
+  .tab-btn.active.sour { color: #7aaa6e; border-bottom-color: #7aaa6e; }
+  .tab-btn.active.stirred { color: #c4956a; border-bottom-color: #c4956a; }
+  .family-section { display: none; flex: 1; min-height: 0; flex-direction: column; }
+  .family-section.active { display: flex; }
+  .site-footer {
+    text-align: center; padding: 8px 12px; color: #4a4640;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.56rem; letter-spacing: 0.1em; flex-shrink: 0;
+  }
+  .site-footer a { color: #6a6458; text-decoration: none; margin: 0 8px; }
+  .site-footer a:hover { color: #b0a898; }
+  .zoom-hint { position: absolute; bottom: 8px; right: 12px; font-family: 'JetBrains Mono', monospace; font-size: 0.58rem; color: #3a3630; pointer-events: none; user-select: none; }
+  @media (max-width: 700px) {
+    .tab-btn { padding: 12px 20px; font-size: 0.7rem; }
+  }
+  .tooltip { position: fixed; pointer-events: none; background: #181613; border: 1px solid #2e2a24; border-radius: 10px; padding: 18px 22px; max-width: 380px; z-index: 1000; opacity: 0; transition: opacity 0.12s; box-shadow: 0 14px 48px rgba(0,0,0,0.7); }
+  .tooltip.visible { opacity: 1; }
+  .tooltip .tt-name { font-family: 'Playfair Display', serif; font-size: 1.35rem; color: #fbf6ee; margin-bottom: 6px; letter-spacing: -0.01em; }
+  .tooltip .tt-swap { font-size: 0.88rem; color: #a89a80; margin-bottom: 12px; font-style: italic; line-height: 1.4; }
+  .tooltip .tt-method { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: #7a7268; margin-bottom: 12px; }
+  .tooltip .tt-comp { display: flex; align-items: center; gap: 10px; font-size: 0.96rem; margin-bottom: 5px; line-height: 1.3; }
+  .tooltip .tt-role { font-family: 'JetBrains Mono', monospace; font-size: 0.64rem; letter-spacing: 0.05em; color: #6a645a; min-width: 74px; text-align: right; text-transform: uppercase; }
+  .tooltip .tt-ingredient { color: #e4dcc8; flex: 1; }
+  .tooltip .tt-ml { font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; color: #d4c45a; margin-left: auto; font-weight: 400; }
 
-    /* ── Art Deco scrollbars ───────────────────────────────────── */
-    * {
-      scrollbar-width: thin;
-      scrollbar-color: var(--deco-gold) transparent;
-    }
-    *::-webkit-scrollbar { width: 8px; }
-    *::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    *::-webkit-scrollbar-thumb {
-      background: linear-gradient(180deg, var(--deco-gold) 0%, var(--deco-gold-dark) 100%);
-      border-radius: 4px;
-      border: 1px solid var(--deco-charcoal);
-    }
-    *::-webkit-scrollbar-thumb:hover {
-      background: var(--deco-gold);
-      box-shadow: 0 0 8px rgba(212, 175, 55, 0.4);
-    }
+  /* Interactive controls */
+  .control-panel {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: rgba(21, 19, 17, 0.95);
+    border: 1px solid #2a2620;
+    border-radius: 8px;
+    padding: 20px;
+    max-width: 280px;
+    z-index: 1000;
+    backdrop-filter: blur(10px);
+  }
 
-    /* ── Top Explanation Panel ──────────────────────────────── */
-    #explanation-panel {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      background: var(--bg-panel);
-      border-bottom: 2px solid var(--deco-gold);
-      z-index: 60;
-      transform: translateY(-100%);
-      transition: transform 0.3s ease;
-      max-height: 40vh;
-      overflow-y: auto;
-    }
-    #explanation-panel.visible {
-      transform: translateY(0);
-    }
-    #explanation-toggle {
-      position: absolute;
-      top: 0;
-      left: 50%;
-      transform: translateX(-50%);
-      background: var(--bg-panel);
-      border: 2px solid var(--deco-gold);
-      border-top: none;
-      border-radius: 0 0 8px 8px;
-      padding: 6px 16px;
-      cursor: pointer;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--deco-gold);
-      z-index: 61;
-      transition: all 0.2s ease;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    #explanation-panel.visible #explanation-toggle {
-      top: auto;
-      bottom: -30px;
-    }
-    #explanation-toggle:hover {
-      background: var(--bg-panel-lighter);
-      padding: 8px 20px;
-    }
-    #explanation-content {
-      padding: 24px 32px;
-      max-width: 800px;
-      margin: 0 auto;
-      font-size: 13px;
-      line-height: 1.7;
-      color: var(--text-secondary);
-    }
-    #explanation-content p {
-      margin-bottom: 16px;
-    }
-    #explanation-content ul {
-      list-style: none;
-      padding-left: 0;
-    }
-    #explanation-content li {
-      position: relative;
-      padding-left: 24px;
-      margin-bottom: 8px;
-      color: var(--text-secondary);
-    }
-    #explanation-content li::before {
-      content: "▸";
-      position: absolute;
-      left: 0;
-      color: var(--deco-gold);
-      font-weight: bold;
-    }
-    #explanation-content a {
-      color: var(--deco-gold);
-      text-decoration: none;
-      transition: color 0.2s ease;
-    }
-    #explanation-content a:hover {
-      color: var(--deco-cream);
-      text-decoration: underline;
-    }
+  .control-panel h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    margin-bottom: 15px;
+    color: #f5f0e8;
+  }
 
-    /* ── Sidebar ──────────────────────────────────────────────── */
-    #sidebar {
-      width: 280px;
-      min-width: 180px;
-      max-width: 520px;
-      background: var(--bg-panel);
-      display: flex;
-      flex-direction: column;
-      overflow-y: auto;
-      padding: 20px 18px;
-      gap: 24px;
-      flex-shrink: 0;
-      border-right: 2px solid var(--border-primary);
-      position: relative;
-    }
+  .control-group {
+    margin-bottom: 15px;
+  }
 
+  .control-group label {
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+    color: #8a8070;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
 
-    /* ── Resize handle ────────────────────────────────────────── */
-    #resize-handle {
-      width: 6px;
-      background: linear-gradient(180deg, var(--border-secondary) 0%, var(--deco-charcoal) 50%, var(--border-secondary) 100%);
-      cursor: col-resize;
-      flex-shrink: 0;
-      position: relative;
-      transition: all 0.2s ease;
-      z-index: 10;
-      border-left: 1px solid var(--border-secondary);
-      border-right: 1px solid var(--border-secondary);
-    }
-    #resize-handle:hover,
-    #resize-handle.dragging {
-      background: linear-gradient(180deg, var(--deco-gold) 0%, var(--deco-gold-dark) 50%, var(--deco-gold) 100%);
-      box-shadow: 0 0 12px rgba(212, 175, 55, 0.5);
-      border-color: var(--deco-gold);
-    }
-    /* Wider invisible hit area */
-    #resize-handle::after {
-      content: "";
-      position: absolute;
-      inset: 0 -6px;
-    }
+  .mode-buttons {
+    display: flex;
+    gap: 8px;
+  }
 
-    h1 {
-      font-size: 18px;
-      font-weight: 300;
-      color: var(--deco-cream);
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-      position: relative;
-      padding-bottom: 12px;
-      margin-bottom: 4px;
-    }
-    h1::after {
-      content: "";
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      width: 60px;
-      height: 2px;
-      background: linear-gradient(90deg, var(--deco-gold) 0%, transparent 100%);
-    }
-    h1 span {
-      color: var(--deco-gold);
-      font-weight: 500;
-    }
+  .mode-btn {
+    flex: 1;
+    padding: 8px;
+    background: #1a1816;
+    border: 1px solid #2a2620;
+    color: #6a6458;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-radius: 4px;
+  }
 
-    .section-label {
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: var(--deco-gold);
-      margin-bottom: 10px;
-      position: relative;
-      padding-left: 12px;
-    }
-    .section-label::before {
-      content: "▸";
-      position: absolute;
-      left: 0;
-      color: var(--deco-gold);
-    }
-    /* Special case: no triangle for MY BAR */
-    #ingredient-panel-header .section-label {
-      padding-left: 0;
-    }
-    #ingredient-panel-header .section-label::before {
-      display: none;
-    }
+  .mode-btn:hover {
+    background: #2a2620;
+    color: #9a9488;
+  }
 
-    /* Strategy radio group */
-    .strategy-btn {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      padding: 12px 14px;
-      border-radius: 2px;
-      cursor: pointer;
-      border: 2px solid var(--border-secondary);
-      background: var(--bg-panel-lighter);
-      transition: all 0.2s ease;
-      user-select: none;
-      position: relative;
-      overflow: hidden;
-    }
-    .strategy-btn::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 4px;
-      height: 100%;
-      background: transparent;
-      transition: background 0.2s ease;
-    }
-    .strategy-btn:hover {
-      background: var(--deco-charcoal);
-      border-color: var(--deco-gold);
-      box-shadow: 0 2px 8px rgba(212, 175, 55, 0.2);
-    }
-    .strategy-btn:hover::before {
-      background: var(--deco-gold);
-    }
-    .strategy-btn.active {
-      background: var(--deco-charcoal);
-      border-color: var(--deco-gold);
-      box-shadow: 0 0 16px rgba(212, 175, 55, 0.3);
-    }
-    .strategy-btn.active::before {
-      background: var(--deco-gold);
-    }
-    .strategy-btn input { display: none; }
-    .strategy-title {
-      font-weight: 600;
-      color: var(--deco-cream);
-      font-size: 12px;
-      letter-spacing: 0.05em;
-    }
-    .strategy-desc {
-      font-size: 11px;
-      color: var(--text-secondary);
-      line-height: 1.5;
-      max-height: 0;
-      overflow: hidden;
-      opacity: 0;
-      transition: max-height 0.3s ease, opacity 0.25s ease, margin 0.3s ease;
-      margin-top: 0;
-    }
-    .strategy-btn.active .strategy-desc {
-      max-height: 80px;
-      opacity: 1;
-      margin-top: 4px;
-    }
+  .mode-btn.active {
+    background: #7aaa6e;
+    border-color: #6a9a5e;
+    color: #0a0a0a;
+  }
 
-    /* α/β slider */
-    .slider-drawer {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      max-height: 0;
-      overflow: hidden;
-      opacity: 0;
-      padding: 0 10px;
-      transition: max-height 0.3s ease, opacity 0.25s ease, padding 0.3s ease;
-      background: rgba(212, 175, 55, 0.05);
-      border-left: 2px solid transparent;
-      margin-left: 4px;
-    }
-    .slider-drawer.open {
-      max-height: 90px;
-      opacity: 1;
-      padding: 12px 10px;
-      border-left-color: var(--deco-gold);
-    }
-    #alpha-labels, #tau-labels {
-      display: flex;
-      justify-content: space-between;
-      font-size: 10px;
-      color: var(--text-secondary);
-      letter-spacing: 0.03em;
-    }
-    #alpha-slider-row, #tau-slider-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    #alpha-slider, #tau-slider {
-      flex: 1;
-      accent-color: var(--deco-gold);
-      height: 6px;
-    }
-    .alpha-step-btn {
-      flex-shrink: 0;
-      width: 24px;
-      height: 24px;
-      background: var(--bg-panel-lighter);
-      border: 2px solid var(--border-secondary);
-      border-radius: 2px;
-      color: var(--text-secondary);
-      font-size: 14px;
-      font-weight: 600;
-      line-height: 1;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      user-select: none;
-      transition: all 0.15s ease;
-    }
-    .alpha-step-btn:hover {
-      background: var(--deco-charcoal);
-      border-color: var(--deco-gold);
-      color: var(--deco-gold);
-      box-shadow: 0 0 8px rgba(212, 175, 55, 0.3);
-    }
-    .alpha-step-btn:active {
-      background: var(--deco-gold);
-      color: var(--deco-black);
-    }
-    #alpha-value, #tau-value {
-      text-align: center;
-      font-size: 11px;
-      color: var(--text-secondary);
-      margin: 0;
-      letter-spacing: 0.03em;
-    }
+  .export-btn {
+    width: 100%;
+    padding: 10px;
+    background: #7aaa6e;
+    border: 1px solid #6a9a5e;
+    color: #0a0a0a;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-radius: 4px;
+    margin-top: 20px;
+  }
 
-    /* Dropdowns and toggles */
-    select {
-      width: 100%;
-      background: var(--bg-panel-lighter);
-      border: 2px solid var(--border-secondary);
-      border-radius: 2px;
-      color: var(--deco-cream);
-      padding: 8px 10px;
-      font-size: 12px;
-      font-family: inherit;
-      letter-spacing: 0.03em;
-      cursor: pointer;
-      outline: none;
-      transition: all 0.2s ease;
-    }
-    select:hover {
-      border-color: var(--deco-gold);
-      background: var(--deco-charcoal);
-    }
-    select:focus {
-      border-color: var(--deco-gold);
-      box-shadow: 0 0 8px rgba(212, 175, 55, 0.3);
-    }
+  .export-btn:hover {
+    background: #8aba7e;
+  }
 
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      cursor: pointer;
-      padding: 4px 0;
-      color: var(--text-secondary);
-      transition: color 0.2s ease;
-    }
-    .toggle-row:hover {
-      color: var(--deco-cream);
-    }
-    .toggle-row input[type="checkbox"] {
-      accent-color: var(--deco-gold);
-      width: 16px;
-      height: 16px;
-      cursor: pointer;
-    }
+  .reset-btn {
+    width: 100%;
+    padding: 10px;
+    background: #2a2620;
+    border: 1px solid #3a3630;
+    color: #c8bfb2;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-radius: 4px;
+    margin-top: 8px;
+  }
 
-    /* Family checkboxes */
-    .family-checks {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .family-checks label {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      cursor: pointer;
-      font-size: 12px;
-      color: var(--text-secondary);
-      padding: 4px 0;
-      transition: color 0.2s ease;
-    }
-    .family-checks label:hover {
-      color: var(--deco-cream);
-    }
-    .family-checks input[type="checkbox"] {
-      accent-color: var(--deco-gold);
-      width: 16px;
-      height: 16px;
-      cursor: pointer;
-    }
+  .reset-btn:hover {
+    background: #3a3630;
+    color: #f5f0e8;
+  }
 
-    /* Explanation panel */
-    #explanation {
-      background: var(--bg-panel-lighter);
-      border: 2px solid var(--border-secondary);
-      border-radius: 2px;
-      padding: 14px;
-      font-size: 11.5px;
-      line-height: 1.7;
-      color: var(--text-secondary);
-      position: relative;
-    }
-    #explanation::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 3px;
-      background: linear-gradient(90deg, var(--deco-gold) 0%, transparent 50%);
-    }
-    #explanation strong {
-      color: var(--deco-cream);
-      font-weight: 600;
-    }
-    #explanation em {
-      color: var(--deco-gold);
-      font-style: normal;
-    }
-    #explanation code {
-      background: rgba(212, 175, 55, 0.1);
-      border: 1px solid rgba(212, 175, 55, 0.2);
-      padding: 2px 6px;
-      border-radius: 2px;
-      font-family: "Monaco", "Courier New", monospace;
-      font-size: 10px;
-      color: var(--deco-gold);
-    }
+  .instructions {
+    font-size: 0.7rem;
+    color: #6a6458;
+    line-height: 1.4;
+    margin-top: 15px;
+    padding-top: 15px;
+    border-top: 1px solid #2a2620;
+  }
 
-    /* ── Main area ────────────────────────────────────────────── */
-    #main {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      position: relative;
-      background: var(--deco-black);
-    }
+  /* Export modal */
+  .export-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.8);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+  }
 
-    #chart {
-      flex: 1;
-      position: relative;
-    }
+  .export-modal.visible {
+    display: flex;
+  }
 
-    svg#scatter {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
+  .export-content {
+    background: #151311;
+    border: 1px solid #2a2620;
+    border-radius: 8px;
+    padding: 30px;
+    max-width: 600px;
+    max-height: 80vh;
+    overflow-y: auto;
+    position: relative;
+  }
 
-    /* ── Bottom Display Panel ──────────────────────────────────── */
-    #bottom-panel {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: var(--bg-panel);
-      border-top: 2px solid var(--deco-gold);
-      z-index: 50;
-      transition: transform 0.3s ease;
-    }
-    #bottom-panel.collapsed {
-      transform: translateY(calc(100% - 32px));
-    }
-    #bottom-panel-toggle {
-      height: 32px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      cursor: pointer;
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: var(--deco-gold);
-      user-select: none;
-      transition: background 0.2s;
-    }
-    #bottom-panel-toggle:hover {
-      background: var(--bg-panel-lighter);
-    }
-    #bottom-panel-arrow {
-      transition: transform 0.3s ease;
-      font-size: 8px;
-    }
-    #bottom-panel.collapsed #bottom-panel-arrow {
-      transform: rotate(0deg);
-    }
-    #bottom-panel:not(.collapsed) #bottom-panel-arrow {
-      transform: rotate(180deg);
-    }
-    #bottom-panel-content {
-      display: flex;
-      align-items: flex-start;
-      gap: 24px;
-      padding: 16px 20px 20px;
-      flex-wrap: wrap;
-    }
-    .bp-section {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .bp-label {
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--deco-gold);
-    }
-    #bottom-panel select {
-      width: auto;
-      min-width: 140px;
-    }
-    .bp-checks {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .bp-checks label {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      cursor: pointer;
-      font-size: 12px;
-      color: var(--text-secondary);
-    }
-    .bp-checks input[type="checkbox"] {
-      accent-color: var(--deco-gold);
-      width: 14px;
-      height: 14px;
-      cursor: pointer;
-    }
+  .export-content h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem;
+    margin-bottom: 20px;
+    color: #f5f0e8;
+  }
 
-    /* Dots */
-    .dot {
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-    .dot:hover {
-      filter: brightness(1.3) drop-shadow(0 0 8px currentColor);
-    }
-    .dot.dimmed { opacity: 0.12; }
-    .dot.highlighted {
-      filter: drop-shadow(0 0 12px var(--deco-gold));
-      animation: pulse 2s ease-in-out infinite;
-    }
-    @keyframes pulse {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.1); }
-    }
+  .export-content pre {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    color: #8a8070;
+    background: #0a0a0a;
+    padding: 15px;
+    border-radius: 4px;
+    overflow-x: auto;
+    margin-bottom: 20px;
+  }
 
-    /* Labels */
-    .dot-label {
-      font-size: 10px;
-      font-weight: 500;
-      fill: var(--deco-cream);
-      pointer-events: none;
-      user-select: none;
-      paint-order: stroke fill;
-      stroke: var(--deco-black);
-      stroke-width: 3.5px;
-      stroke-linejoin: round;
-      letter-spacing: 0.03em;
-      font-family: inherit;
-    }
-    .dot-label.dimmed { opacity: 0.12; }
+  .close-modal {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    background: transparent;
+    border: none;
+    color: #6a6458;
+    font-size: 1.5rem;
+    cursor: pointer;
+    padding: 5px;
+  }
 
-    /* Leader lines from label to dot */
-    .label-line {
-      stroke: var(--border-secondary);
-      stroke-width: 1;
-      stroke-dasharray: 2, 2;
-      pointer-events: none;
-      fill: none;
-      opacity: 0.6;
-    }
-    .label-line.dimmed { opacity: 0.08; }
+  .close-modal:hover {
+    color: #c8bfb2;
+  }
 
-    /* ── Tooltip ──────────────────────────────────────────────── */
-    #tooltip {
-      position: absolute;
-      top: 0; left: 0;
-      background: var(--bg-panel);
-      border: 3px solid var(--deco-gold);
-      border-radius: 0;
-      padding: 16px 18px;
-      pointer-events: none;
-      opacity: 0;
-      min-width: 260px;
-      max-width: 320px;
-      transition: opacity 0.2s ease;
-      z-index: 100;
-      box-shadow: 0 12px 40px rgba(0,0,0,0.7), 0 0 20px rgba(212, 175, 55, 0.2);
-    }
-    /* Art Deco corner accents */
-    #tooltip::before,
-    #tooltip::after {
-      content: "";
-      position: absolute;
-      width: 12px;
-      height: 12px;
-      border: 2px solid var(--deco-gold);
-    }
-    #tooltip::before {
-      top: -3px;
-      left: -3px;
-      border-right: none;
-      border-bottom: none;
-    }
-    #tooltip::after {
-      bottom: -3px;
-      right: -3px;
-      border-left: none;
-      border-top: none;
-    }
-    #tooltip.pinned { pointer-events: all; }
-    #tooltip.visible { opacity: 1; }
+  .copy-btn {
+    padding: 10px 20px;
+    background: #7aaa6e;
+    border: 1px solid #6a9a5e;
+    color: #0a0a0a;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-radius: 4px;
+  }
 
-    .tt-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid rgba(212, 175, 55, 0.3);
-      padding-bottom: 6px;
-      margin-bottom: 6px;
-    }
-    .tt-name {
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--deco-gold);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      flex: 1;
-    }
-    .tt-star {
-      background: none;
-      border: 1px solid var(--deco-gold);
-      color: var(--deco-gold);
-      font-size: 18px;
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0;
-      line-height: 1;
-    }
-    .tt-star:hover {
-      background: rgba(212, 175, 55, 0.1);
-      transform: scale(1.1);
-    }
-    .tt-star.starred {
-      background: var(--deco-gold);
-      color: var(--deco-black);
-    }
-    .tt-meta {
-      font-size: 11px;
-      color: var(--text-secondary);
-      margin-bottom: 12px;
-      letter-spacing: 0.03em;
-    }
-    .tt-components {
-      font-size: 11.5px;
-      line-height: 1.9;
-      border-collapse: collapse;
-      width: 100%;
-      margin-bottom: 12px;
-    }
-    .tt-components td {
-      padding: 2px 6px;
-      vertical-align: top;
-    }
-    .tt-components td:first-child {
-      color: var(--deco-cream);
-      font-weight: 500;
-    }
-    .tt-components td:nth-child(2) {
-      color: var(--text-tertiary);
-      font-size: 10px;
-      font-style: italic;
-    }
-    .tt-components td:last-child {
-      color: var(--text-muted);
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-    }
-    .tt-garnish {
-      font-size: 11px;
-      color: var(--text-secondary);
-      margin-bottom: 12px;
-      font-style: italic;
-    }
-    .tt-nn-title {
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--deco-gold);
-      margin-bottom: 8px;
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px solid var(--border-secondary);
-    }
-    .tt-nn-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      padding: 3px 0;
-    }
-    .tt-nn-name {
-      color: var(--text-secondary);
-    }
-    .tt-nn-dist {
-      color: var(--text-tertiary);
-      font-variant-numeric: tabular-nums;
-    }
-    .tt-close {
-      display: block;
-      margin-top: 12px;
-      text-align: center;
-      font-size: 10px;
-      color: var(--text-muted);
-      cursor: pointer;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      padding: 6px;
-      border-top: 1px solid var(--border-secondary);
-      transition: color 0.2s ease;
-    }
-    .tt-close:hover {
-      color: var(--deco-gold);
-    }
+  .copy-btn:hover {
+    background: #8aba7e;
+  }
 
-    /* ── Loading overlay ──────────────────────────────────────── */
-    #loading {
-      position: absolute;
-      inset: 0;
-      background: var(--deco-black);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 16px;
-      font-weight: 300;
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-      color: var(--deco-gold);
-      z-index: 200;
-    }
+  /* Interactive elements */
+  .draggable-label {
+    cursor: move;
+  }
 
-    /* ── Right ingredient panel ───────────────────────────────── */
-    #ingredient-panel {
-      width: 240px;
-      min-width: 160px;
-      max-width: 400px;
-      background: var(--bg-panel);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      flex-shrink: 0;
-      border-left: 2px solid var(--border-primary);
-      position: relative;
-    }
-    #ingredient-panel::before {
-      display: none;
-    }
-    #ingredient-panel-header {
-      padding: 20px 18px 12px;
-      flex-shrink: 0;
-      border-bottom: 2px solid var(--border-secondary);
-    }
-    #ingredient-panel-header .section-label {
-      margin-bottom: 10px;
-    }
+  .draggable-label.dragging {
+    opacity: 0.6;
+  }
 
-    /* Bar tabs */
-    .bar-tabs {
-      display: flex;
-      gap: 2px;
-      margin-bottom: 10px;
-      background: var(--bg-panel-lighter);
-      padding: 2px;
-      border-radius: 2px;
-    }
-    .bar-tab {
-      flex: 1;
-      padding: 6px 12px;
-      background: transparent;
-      border: none;
-      color: var(--text-tertiary);
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      border-radius: 2px;
-    }
-    .bar-tab:hover {
-      color: var(--text-secondary);
-    }
-    .bar-tab.active {
-      background: var(--deco-charcoal);
-      color: var(--deco-gold);
-      box-shadow: 0 1px 4px rgba(0,0,0,0.2);
-    }
+  .ring-handle {
+    cursor: ew-resize;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
 
-    #ingredient-count {
-      font-size: 11px;
-      color: var(--text-tertiary);
-      letter-spacing: 0.03em;
-    }
-    #ingredient-panel-body {
-      flex: 1;
-      overflow-y: auto;
-      padding: 10px 0;
-    }
+  .ring-handle:hover {
+    opacity: 0.3;
+  }
 
-    /* Cocktails panel */
-    #cocktails-panel-body {
-      flex: 1;
-      overflow-y: auto;
-      padding: 12px 16px;
-    }
-    .cocktails-controls {
-      padding: 8px 0;
-      border-bottom: 1px solid var(--border-secondary);
-      margin-bottom: 12px;
-    }
-    .show-only-toggle {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      cursor: pointer;
-      font-size: 12px;
-      color: var(--text-secondary);
-      transition: color 0.2s ease;
-    }
-    .show-only-toggle:hover {
-      color: var(--deco-cream);
-    }
-    .show-only-toggle input[type="checkbox"] {
-      accent-color: var(--deco-gold);
-      width: 16px;
-      height: 16px;
-      cursor: pointer;
-    }
-
-    /* Starred cocktails list */
-    #starred-cocktails-list {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .starred-cocktail-item {
-      padding: 6px 8px;
-      background: var(--bg-panel-lighter);
-      border-radius: 2px;
-      cursor: pointer;
-      font-size: 12px;
-      color: var(--text-secondary);
-      transition: all 0.2s ease;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      border-left: 3px solid transparent;
-    }
-    .starred-cocktail-item:hover {
-      background: var(--deco-charcoal);
-      color: var(--deco-cream);
-      border-left-color: var(--deco-gold);
-    }
-    .starred-cocktail-item.highlighted {
-      background: var(--deco-charcoal);
-      color: var(--deco-gold);
-      border-left-color: var(--deco-gold);
-      font-weight: 600;
-    }
-    .starred-cocktail-item .star-icon {
-      color: var(--deco-gold);
-      font-size: 14px;
-      flex-shrink: 0;
-    }
-    /* Ingredient group */
-    .ing-group {
-      padding: 0 0 6px;
-    }
-    .ing-group-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 16px 6px;
-      cursor: pointer;
-      user-select: none;
-      transition: background 0.2s ease;
-    }
-    .ing-group-header:hover {
-      background: var(--bg-panel-lighter);
-    }
-    .ing-group-title {
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--deco-gold);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .ing-group-chevron {
-      font-size: 9px;
-      color: var(--deco-gold);
-      transition: transform 0.2s ease;
-      flex-shrink: 0;
-    }
-    .ing-group.collapsed .ing-group-chevron { transform: rotate(-90deg); }
-    .ing-group-actions {
-      display: flex;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-    .ing-group-toggle {
-      font-size: 9px;
-      color: var(--text-tertiary);
-      cursor: pointer;
-      padding: 2px 6px;
-      border-radius: 2px;
-      border: 1px solid var(--border-secondary);
-      background: transparent;
-      transition: all 0.15s ease;
-      white-space: nowrap;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-    .ing-group-toggle:hover {
-      color: var(--deco-gold);
-      border-color: var(--deco-gold);
-      background: rgba(212, 175, 55, 0.1);
-    }
-    .ing-group-items {
-      overflow: hidden;
-      padding: 0 16px 4px;
-    }
-    .ing-group.collapsed .ing-group-items { display: none; }
-    .ing-item {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 3px 0;
-      cursor: pointer;
-      font-size: 11.5px;
-      color: var(--text-secondary);
-      line-height: 1.5;
-      transition: color 0.2s ease;
-    }
-    .ing-item:hover {
-      color: var(--deco-cream);
-    }
-    .ing-item input[type="checkbox"] {
-      accent-color: var(--deco-gold);
-      width: 15px;
-      height: 15px;
-      flex-shrink: 0;
-      cursor: pointer;
-    }
-    .ing-item.unavailable {
-      color: var(--text-muted);
-      opacity: 0.5;
-    }
-    .ing-item.unavailable input { opacity: 0.4; }
-    /* Subgroup label (e.g. "Whiskey" inside Spirits) */
-    .ing-subgroup-label {
-      font-size: 9px;
-      font-weight: 700;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--text-tertiary);
-      padding: 8px 0 3px;
-      margin-top: 4px;
-      border-top: 1px solid rgba(212, 175, 55, 0.15);
-    }
-    .ing-subgroup-label:first-child {
-      border-top: none;
-      margin-top: 0;
-    }
-
-    /* ── Right resize handle ──────────────────────────────────── */
-    #right-resize-handle {
-      width: 6px;
-      background: linear-gradient(180deg, var(--border-secondary) 0%, var(--deco-charcoal) 50%, var(--border-secondary) 100%);
-      cursor: col-resize;
-      flex-shrink: 0;
-      position: relative;
-      transition: all 0.2s ease;
-      z-index: 10;
-      border-left: 1px solid var(--border-secondary);
-      border-right: 1px solid var(--border-secondary);
-    }
-    #right-resize-handle:hover,
-    #right-resize-handle.dragging {
-      background: linear-gradient(180deg, var(--deco-gold) 0%, var(--deco-gold-dark) 50%, var(--deco-gold) 100%);
-      box-shadow: 0 0 12px rgba(212, 175, 55, 0.5);
-      border-color: var(--deco-gold);
-    }
-    #right-resize-handle::after {
-      content: "";
-      position: absolute;
-      inset: 0 -6px;
-    }
-
-    /* Legend */
-    #legend {
-      position: absolute;
-      bottom: 20px;
-      right: 20px;
-      background: var(--bg-panel);
-      border: 2px solid var(--deco-gold);
-      border-radius: 0;
-      padding: 12px 16px;
-      min-width: 140px;
-      z-index: 10;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.6), 0 0 16px rgba(212, 175, 55, 0.2);
-    }
-    #legend-title {
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--deco-gold);
-      margin-bottom: 10px;
-      padding-bottom: 6px;
-      border-bottom: 1px solid rgba(212, 175, 55, 0.3);
-    }
-    .legend-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 11px;
-      color: var(--text-secondary);
-      padding: 3px 0;
-      letter-spacing: 0.02em;
-    }
-    .legend-swatch {
-      width: 14px;
-      height: 14px;
-      border-radius: 0;
-      flex-shrink: 0;
-      border: 1px solid rgba(245, 245, 220, 0.2);
-    }
-  </style>
+  .ring-handle.active {
+    opacity: 0.5;
+  }
+</style>
 </head>
 <body>
-
-<!-- ── SIDEBAR ──────────────────────────────────────────────────────────── -->
-<div id="sidebar">
-  <h1>Cocktail <span>Cartography</span></h1>
-
-  <!-- Strategy selector -->
-  <div>
-    <div class="section-label">Vectorization Strategy</div>
-    <div id="strategy-group" style="display:flex;flex-direction:column;gap:4px;">
-
-      <label class="strategy-btn active" data-strategy="tau">
-        <input type="radio" name="strategy" value="tau" checked />
-        <span class="strategy-title">Perceptual Blend</span>
-        <span class="strategy-desc">Controls how much intense ingredients influence clustering. Slide from punchy-dominates to volume-proportional.</span>
-      </label>
-
-      <!-- τ slider — inline after Perceptual Blend -->
-      <div id="tau-row" class="slider-drawer open">
-        <div id="tau-labels">
-          <span>← Intense wins</span>
-          <span>By volume →</span>
-        </div>
-        <div id="tau-slider-row">
-          <button class="alpha-step-btn" id="tau-dec" title="Lower tau">‹</button>
-          <input id="tau-slider" type="range" min="0" max="24" step="1" value="12">
-          <button class="alpha-step-btn" id="tau-inc" title="Higher tau">›</button>
-        </div>
-        <div id="tau-value">τ = 5.62 (balanced)</div>
-      </div>
-
-      <label class="strategy-btn" data-strategy="blend_struct">
-        <input type="radio" name="strategy" value="blend_struct" />
-        <span class="strategy-title">Taste + Structure</span>
-        <span class="strategy-desc">Balances between how a cocktail tastes and how it's constructed. Use the slider to explore.</span>
-      </label>
-
-      <!-- α/β slider — inline after Blend+Structure -->
-      <div id="alpha-row" class="slider-drawer">
-        <div id="alpha-labels">
-          <span>← How it's made</span>
-          <span>How it tastes →</span>
-        </div>
-        <div id="alpha-slider-row">
-          <button class="alpha-step-btn" id="alpha-dec" title="More structure">‹</button>
-          <input id="alpha-slider" type="range" min="0" max="20" step="1" value="10">
-          <button class="alpha-step-btn" id="alpha-inc" title="More flavor">›</button>
-        </div>
-        <div id="alpha-value">α = 0.50 (balanced)</div>
-      </div>
-
-      <label class="strategy-btn" data-strategy="role_slot">
-        <input type="radio" name="strategy" value="role_slot" />
-        <span class="strategy-title">Recipe Grammar</span>
-        <span class="strategy-desc">Compares drinks by matching ingredient roles: base-to-base, modifier-to-modifier. Pure structural view.</span>
-      </label>
-
-    </div>
+<div class="tab-bar" role="tablist">
+  <button class="tab-btn sour active" data-tab="sour" role="tab">Sour Family</button>
+  <button class="tab-btn stirred" data-tab="stirred" role="tab">Stirred Family</button>
+</div>
+<div class="family-section active" data-family="sour">
+  <div class="family-title-block" style="padding-top:10px">
+    <div class="family-template">spirit + citrus + sweet · shake with ice, strain</div>
   </div>
-
-  <!-- Strategy explanation -->
-  <div>
-    <div class="section-label">About This View</div>
-    <div id="explanation"></div>
+  <div class="tree-container" id="sour-tree"></div>
+</div>
+<div class="family-section" data-family="stirred">
+  <div class="family-title-block" style="padding-top:10px">
+    <div class="family-template">spirit + vermouth + seasoning · stir with ice, strain</div>
   </div>
-
-  <!-- About link -->
-  <div style="margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border-secondary);">
-    <a href="about.html" id="about-link" style="display: flex; align-items: center; gap: 8px; color: var(--deco-gold); text-decoration: none; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; transition: color 0.2s;">
-      <span style="font-size: 14px;">?</span> About this project
-    </a>
-  </div>
+  <div class="tree-container" id="stirred-tree"></div>
+</div>
+<div class="legend-bar" id="legend"></div>
+<div class="site-footer">
+  <a href="/map/">Cocktail Map</a> · <a href="/map/about.html">About</a>
 </div>
 
-<!-- ── RESIZE HANDLE ─────────────────────────────────────────────────────── -->
-<div id="resize-handle"></div>
-
-<!-- ── MAIN CHART ────────────────────────────────────────────────────────── -->
-<div id="main">
-  <!-- ── EXPLANATION PANEL ─────────────────────────────────────────────── -->
-  <div id="explanation-panel">
-    <div id="explanation-content">
-      <p>This page exists to explore the territory of cocktails. But how do you place the flavor complexity of a drink onto a screen? Each ingredient has so many dimensions, each cocktail mixes them in different proportions, how do you turn the many flavors blended together into a map of dots? If you want the full story, check out the <a href="about.html">About page</a>, but here's how to get started:</p>
-      <ul>
-        <li>To the left, you'll see different ways of grouping cocktails together, how to "mix" ingredients using math.</li>
-        <li>To the right is an ingredient list that lets you choose between seeing every cocktail possible or just what you can make with ingredients already in your bar.</li>
-        <li>Star your favorite cocktails to see how they cluster with others, and how they travel depending on how you math flavors.</li>
-      </ul>
-    </div>
-  </div>
-  <div id="explanation-toggle">
-    <span>What's this?</span>
-  </div>
-  <div id="loading">Loading embeddings…</div>
-  <div id="chart">
-    <svg id="scatter"></svg>
-    <div id="tooltip">
-      <div class="tt-header">
-        <div class="tt-name" id="tt-name"></div>
-        <button class="tt-star" id="tt-star" title="Star this cocktail">☆</button>
-      </div>
-      <div class="tt-meta" id="tt-meta"></div>
-      <table class="tt-components" id="tt-components"></table>
-      <div class="tt-garnish" id="tt-garnish"></div>
-      <div class="tt-nn-title">Nearest neighbors</div>
-      <div id="tt-neighbors"></div>
-      <span class="tt-close" id="tt-close">click to dismiss · esc</span>
-    </div>
-    <div id="legend">
-      <div id="legend-title">Legend</div>
-      <div id="legend-items"></div>
-    </div>
-  </div>
-
-  <!-- ── BOTTOM DISPLAY PANEL ──────────────────────────────────────────── -->
-  <div id="bottom-panel" class="collapsed">
-    <div id="bottom-panel-toggle">
-      <span id="bottom-panel-arrow">&#9650;</span> Display Options
-    </div>
-    <div id="bottom-panel-content">
-      <div class="bp-section">
-        <label class="bp-label">Color by</label>
-        <select id="color-select">
-          <option value="base_spirit">Base spirit</option>
-          <option value="family">Family</option>
-          <option value="served">Served</option>
-          <option value="dominant_flavor">Dominant flavor</option>
-          <option value="sweet">Sweetness</option>
-          <option value="bitter">Bitterness</option>
-          <option value="herbal">Herbaceousness</option>
-          <option value="smoke">Smoke</option>
-          <option value="citrus_acid">Citrus intensity</option>
-        </select>
-      </div>
-      <div class="bp-section">
-        <label class="bp-label">Families</label>
-        <div class="bp-checks">
-          <label><input type="checkbox" class="family-cb" value="sour" checked> Sour</label>
-          <label><input type="checkbox" class="family-cb" value="spirit_forward" checked> Spirit-fwd</label>
-          <label><input type="checkbox" class="family-cb" value="built" checked> Built</label>
-          <label><input type="checkbox" class="family-cb" value="other" checked> Other</label>
-        </div>
-      </div>
-      <div class="bp-section">
-        <label class="bp-label">Display</label>
-        <label class="toggle-row">
-          <input id="show-labels" type="checkbox">
-          <span>Show names</span>
-        </label>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- ── RIGHT RESIZE HANDLE ───────────────────────────────────────────────── -->
-<div id="right-resize-handle"></div>
-
-<!-- ── INGREDIENT PANEL ──────────────────────────────────────────────────── -->
-<div id="ingredient-panel">
-  <div id="ingredient-panel-header">
-    <div class="section-label">MY BAR</div>
-    <div class="bar-tabs">
-      <button class="bar-tab active" data-tab="bottles">Bottles</button>
-      <button class="bar-tab" data-tab="cocktails">Cocktails</button>
-    </div>
-    <div id="ingredient-count">All cocktails shown</div>
-  </div>
-  <div id="ingredient-panel-body" data-view="bottles">
-    <!-- populated by JS -->
-  </div>
-  <div id="cocktails-panel-body" data-view="cocktails" style="display:none;">
-    <div class="cocktails-controls">
-      <label class="show-only-toggle">
-        <input type="checkbox" id="show-only-starred">
-        <span>Show only my cocktails</span>
-      </label>
-    </div>
-    <div id="starred-cocktails-list">
-      <!-- populated by JS -->
-    </div>
-  </div>
+<div class="tooltip" id="tooltip">
+  <div class="tt-name" id="tt-name"></div>
+  <div class="tt-swap" id="tt-swap"></div>
+  <div class="tt-method" id="tt-method"></div>
+  <div id="tt-components"></div>
 </div>
 
 <script>
-// ────────────────────────────────────────────────────────────────────────────
-// Constants & color scales
-// ────────────────────────────────────────────────────────────────────────────
+const recipes = {"martinez": {"method": "stirred", "served": "up", "components": [{"ingredient": "old_tom_gin", "role": "base", "ml": 60}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "maraschino", "role": "accent", "ml": 7.5}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "martini": {"method": "stirred", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 75}, {"ingredient": "dry_vermouth", "role": "modifier", "ml": 15}, {"ingredient": "orange_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "martini_olive": {"method": "stirred", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 75}, {"ingredient": "dry_vermouth", "role": "modifier", "ml": 15}, {"ingredient": "orange_bitters", "role": "seasoning", "ml": null}], "garnish": ["olive"]}, "manhattan": {"method": "stirred", "served": "up", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 60}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["cherry"]}, "old_fashioned": {"method": "built", "served": "on_ice", "components": [{"ingredient": "bourbon", "role": "base", "ml": 60}, {"ingredient": "demerara_syrup", "role": "sweetener", "ml": 7.5}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["orange_twist"]}, "bijou": {"method": "stirred", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 30}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "green_chartreuse", "role": "accent", "ml": 30}, {"ingredient": "orange_bitters", "role": "seasoning", "ml": null}], "garnish": ["cherry"]}, "tipperary": {"method": "stirred", "served": "up", "components": [{"ingredient": "irish_whiskey", "role": "base", "ml": 30}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "green_chartreuse", "role": "accent", "ml": 30}, {"ingredient": "orange_bitters", "role": "seasoning", "ml": null}], "garnish": ["orange_twist"]}, "vancouver": {"method": "stirred", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 60}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "benedictine", "role": "accent", "ml": 7.5}, {"ingredient": "orange_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "hanky_panky": {"method": "stirred", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 45}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 45}, {"ingredient": "fernet_branca", "role": "accent", "ml": 7.5}], "garnish": ["orange_twist"]}, "black_manhattan": {"method": "stirred", "served": "up", "components": [{"ingredient": "bourbon", "role": "base", "ml": 60}, {"ingredient": "averna", "role": "modifier", "ml": 30}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["cherry"]}, "little_italy": {"method": "stirred", "served": "up", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 60}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 22}, {"ingredient": "cynar", "role": "accent", "ml": 15}], "garnish": ["cherry"]}, "palmetto": {"method": "stirred", "served": "up", "components": [{"ingredient": "aged_rum", "role": "base", "ml": 60}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "orange_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "brooklyn": {"method": "stirred", "served": "up", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 60}, {"ingredient": "dry_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "maraschino", "role": "accent", "ml": 7.5}], "garnish": ["cherry"]}, "vieux_carre": {"method": "stirred", "served": "either", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 30}, {"ingredient": "cognac", "role": "base", "ml": 30}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "benedictine", "role": "accent", "ml": 7.5}, {"ingredient": "peychauds_bitters", "role": "seasoning", "ml": null}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "last_word": {"method": "stirred", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 22.5}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "maraschino", "role": "sweetener", "ml": 22.5}, {"ingredient": "green_chartreuse", "role": "accent", "ml": 22.5}], "garnish": []}, "final_ward": {"method": "stirred", "served": "up", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 22.5}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "maraschino", "role": "sweetener", "ml": 22.5}, {"ingredient": "green_chartreuse", "role": "accent", "ml": 22.5}], "garnish": []}, "naked_and_famous": {"method": "stirred", "served": "up", "components": [{"ingredient": "mezcal", "role": "base", "ml": 22.5}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "aperol", "role": "sweetener", "ml": 22.5}, {"ingredient": "yellow_chartreuse", "role": "accent", "ml": 22.5}], "garnish": []}, "paper_plane": {"method": "stirred", "served": "up", "components": [{"ingredient": "bourbon", "role": "base", "ml": 22.5}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "aperol", "role": "sweetener", "ml": 22.5}, {"ingredient": "amaro_nonino", "role": "accent", "ml": 22.5}], "garnish": []}, "corpse_reviver_2": {"method": "stirred", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 22.5}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "cointreau", "role": "sweetener", "ml": 22.5}, {"ingredient": "lillet_blanc", "role": "accent", "ml": 22.5}, {"ingredient": "absinthe", "role": "seasoning", "ml": null}], "garnish": []}, "margarita": {"method": "shaken", "served": "either", "components": [{"ingredient": "tequila_blanco", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 30}, {"ingredient": "cointreau", "role": "accent", "ml": 30}], "garnish": []}, "tommys_margarita": {"method": "shaken", "served": "either", "components": [{"ingredient": "tequila_blanco", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 30}, {"ingredient": "agave_syrup", "role": "sweetener", "ml": 15}], "garnish": []}, "daiquiri": {"method": "shaken", "served": "up", "components": [{"ingredient": "white_rum", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}], "garnish": []}, "bees_knees": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "honey_syrup", "role": "sweetener", "ml": 22.5}], "garnish": ["lemon_twist"]}, "gold_rush": {"method": "shaken", "served": "up", "components": [{"ingredient": "bourbon", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "honey_syrup", "role": "sweetener", "ml": 22.5}], "garnish": []}, "whiskey_sour": {"method": "shaken", "served": "either", "components": [{"ingredient": "bourbon", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}], "garnish": ["cherry"]}, "negroni": {"method": "stirred", "served": "on_ice", "components": [{"ingredient": "gin", "role": "base", "ml": 30}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "campari", "role": "accent", "ml": 30}], "garnish": ["orange_twist"]}, "boulevardier": {"method": "stirred", "served": "either", "components": [{"ingredient": "bourbon", "role": "base", "ml": 45}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "campari", "role": "accent", "ml": 30}], "garnish": ["orange_twist"]}, "old_pal": {"method": "stirred", "served": "up", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 30}, {"ingredient": "dry_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "campari", "role": "accent", "ml": 30}], "garnish": ["lemon_twist"]}, "americano": {"method": "built", "served": "on_ice", "components": [{"ingredient": "sweet_vermouth", "role": "base", "ml": 30}, {"ingredient": "campari", "role": "accent", "ml": 30}, {"ingredient": "sparkling_water", "role": "accent", "ml": 60}], "garnish": ["orange_twist"]}, "sazerac": {"method": "built", "served": "up", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 60}, {"ingredient": "demerara_syrup", "role": "sweetener", "ml": 7.5}, {"ingredient": "peychauds_bitters", "role": "seasoning", "ml": null}, {"ingredient": "absinthe", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "rob_roy": {"method": "stirred", "served": "up", "components": [{"ingredient": "scotch", "role": "base", "ml": 60}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["cherry"]}, "bobby_burns": {"method": "stirred", "served": "up", "components": [{"ingredient": "scotch", "role": "base", "ml": 45}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 45}, {"ingredient": "benedictine", "role": "accent", "ml": 7.5}], "garnish": ["lemon_twist"]}, "rusty_nail": {"method": "built", "served": "on_ice", "components": [{"ingredient": "scotch", "role": "base", "ml": 45}, {"ingredient": "drambuie", "role": "modifier", "ml": 22}], "garnish": ["lemon_twist"]}, "penicillin": {"method": "shaken", "served": "on_ice", "components": [{"ingredient": "blended_scotch", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "honey_ginger_syrup", "role": "sweetener", "ml": 22.5}, {"ingredient": "islay_scotch", "role": "accent", "ml": 7.5}], "garnish": []}, "remember_the_maine": {"method": "stirred", "served": "up", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 60}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 22}, {"ingredient": "cherry_heering", "role": "accent", "ml": 7.5}, {"ingredient": "absinthe", "role": "seasoning", "ml": null}], "garnish": ["cherry"]}, "red_hook": {"method": "stirred", "served": "up", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 60}, {"ingredient": "maraschino", "role": "modifier", "ml": 15}, {"ingredient": "punt_e_mes", "role": "accent", "ml": 15}], "garnish": ["cherry"]}, "toronto": {"method": "stirred", "served": "up", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 60}, {"ingredient": "fernet_branca", "role": "modifier", "ml": 7.5}, {"ingredient": "demerara_syrup", "role": "sweetener", "ml": 7.5}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["orange_twist"]}, "monte_carlo": {"method": "stirred", "served": "up", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 60}, {"ingredient": "benedictine", "role": "modifier", "ml": 15}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "tuxedo": {"method": "stirred", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 45}, {"ingredient": "dry_vermouth", "role": "modifier", "ml": 45}, {"ingredient": "maraschino", "role": "accent", "ml": 5}, {"ingredient": "absinthe", "role": "seasoning", "ml": null}, {"ingredient": "orange_bitters", "role": "seasoning", "ml": null}], "garnish": ["cherry"]}, "casino": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 7.5}, {"ingredient": "maraschino", "role": "accent", "ml": 7.5}, {"ingredient": "orange_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "alaska": {"method": "stirred", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 45}, {"ingredient": "yellow_chartreuse", "role": "modifier", "ml": 22}, {"ingredient": "orange_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "greenpoint": {"method": "stirred", "served": "up", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 60}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 15}, {"ingredient": "yellow_chartreuse", "role": "accent", "ml": 15}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "chrysanthemum": {"method": "stirred", "served": "up", "components": [{"ingredient": "dry_vermouth", "role": "base", "ml": 60}, {"ingredient": "benedictine", "role": "modifier", "ml": 22}, {"ingredient": "absinthe", "role": "seasoning", "ml": null}], "garnish": ["orange_twist"]}, "adonis": {"method": "stirred", "served": "up", "components": [{"ingredient": "fino_sherry", "role": "base", "ml": 45}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "orange_bitters", "role": "seasoning", "ml": null}], "garnish": ["orange_twist"]}, "mezcal_negroni": {"method": "stirred", "served": "on_ice", "components": [{"ingredient": "mezcal", "role": "base", "ml": 30}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "campari", "role": "accent", "ml": 30}], "garnish": ["orange_twist"]}, "white_negroni": {"method": "stirred", "served": "on_ice", "components": [{"ingredient": "gin", "role": "base", "ml": 30}, {"ingredient": "lillet_blanc", "role": "modifier", "ml": 30}, {"ingredient": "suze", "role": "accent", "ml": 30}], "garnish": ["lemon_twist"]}, "fanciulli": {"method": "stirred", "served": "up", "components": [{"ingredient": "bourbon", "role": "base", "ml": 45}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "fernet_branca", "role": "accent", "ml": 7.5}], "garnish": ["cherry"]}, "el_presidente": {"method": "stirred", "served": "up", "components": [{"ingredient": "white_rum", "role": "base", "ml": 45}, {"ingredient": "dry_vermouth", "role": "modifier", "ml": 22}, {"ingredient": "curacao", "role": "accent", "ml": 7.5}, {"ingredient": "grenadine", "role": "sweetener", "ml": 5}], "garnish": ["orange_twist"]}, "la_rosita": {"method": "stirred", "served": "on_ice", "components": [{"ingredient": "tequila_reposado", "role": "base", "ml": 45}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 15}, {"ingredient": "dry_vermouth", "role": "modifier", "ml": 15}, {"ingredient": "campari", "role": "accent", "ml": 15}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["orange_twist"]}, "oaxaca_old_fashioned": {"method": "built", "served": "on_ice", "components": [{"ingredient": "tequila_reposado", "role": "base", "ml": 45}, {"ingredient": "mezcal", "role": "base", "ml": 15}, {"ingredient": "agave_syrup", "role": "sweetener", "ml": 7.5}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["orange_twist"]}, "rum_old_fashioned": {"method": "built", "served": "on_ice", "components": [{"ingredient": "aged_rum", "role": "base", "ml": 60}, {"ingredient": "demerara_syrup", "role": "sweetener", "ml": 7.5}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["orange_twist"]}, "rabo_de_galo": {"method": "stirred", "served": "on_ice", "components": [{"ingredient": "cachaca", "role": "base", "ml": 45}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 22}, {"ingredient": "cynar", "role": "accent", "ml": 15}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["orange_twist"]}, "jersey_cocktail": {"method": "stirred", "served": "up", "components": [{"ingredient": "applejack", "role": "base", "ml": 60}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["cherry"]}, "sidecar": {"method": "shaken", "served": "up", "components": [{"ingredient": "cognac", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "cointreau", "role": "sweetener", "ml": 22.5}], "garnish": ["lemon_twist"]}, "white_lady": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 45}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "cointreau", "role": "sweetener", "ml": 22.5}], "garnish": ["lemon_twist"]}, "aviation": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 15}, {"ingredient": "maraschino", "role": "sweetener", "ml": 10}, {"ingredient": "creme_de_violette", "role": "accent", "ml": 5}], "garnish": ["cherry"]}, "clover_club": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "raspberry_syrup", "role": "sweetener", "ml": 15}, {"ingredient": "egg_white", "role": "accent", "ml": 30}], "garnish": []}, "gimlet": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}], "garnish": ["lime_wheel"]}, "gin_sour": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}], "garnish": ["lemon_twist"]}, "pisco_sour": {"method": "shaken", "served": "up", "components": [{"ingredient": "pisco", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 22.5}, {"ingredient": "egg_white", "role": "accent", "ml": 30}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": []}, "amaretto_sour": {"method": "shaken", "served": "on_ice", "components": [{"ingredient": "amaretto", "role": "base", "ml": 45}, {"ingredient": "bourbon", "role": "base", "ml": 22}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 30}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 7.5}, {"ingredient": "egg_white", "role": "accent", "ml": 30}], "garnish": ["cherry"]}, "rum_sour": {"method": "shaken", "served": "up", "components": [{"ingredient": "aged_rum", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}], "garnish": []}, "hemingway_daiquiri": {"method": "shaken", "served": "up", "components": [{"ingredient": "white_rum", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "grapefruit_juice", "role": "citrus", "ml": 15}, {"ingredient": "maraschino", "role": "sweetener", "ml": 10}], "garnish": ["lime_wheel"]}, "caipirinha": {"method": "built", "served": "on_ice", "components": [{"ingredient": "cachaca", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 30}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}], "garnish": ["lime_wheel"]}, "bramble": {"method": "built", "served": "on_ice", "components": [{"ingredient": "gin", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 10}, {"ingredient": "creme_de_mure", "role": "accent", "ml": 15}], "garnish": []}, "between_the_sheets": {"method": "shaken", "served": "up", "components": [{"ingredient": "cognac", "role": "base", "ml": 30}, {"ingredient": "white_rum", "role": "base", "ml": 30}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "cointreau", "role": "sweetener", "ml": 22.5}], "garnish": ["lemon_twist"]}, "jack_rose": {"method": "shaken", "served": "up", "components": [{"ingredient": "applejack", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22}, {"ingredient": "grenadine", "role": "sweetener", "ml": 15}], "garnish": ["lemon_twist"]}, "brown_derby": {"method": "shaken", "served": "up", "components": [{"ingredient": "bourbon", "role": "base", "ml": 60}, {"ingredient": "grapefruit_juice", "role": "citrus", "ml": 30}, {"ingredient": "honey_syrup", "role": "sweetener", "ml": 15}], "garnish": []}, "fitzgerald": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "champs_elysees": {"method": "shaken", "served": "up", "components": [{"ingredient": "cognac", "role": "base", "ml": 45}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "yellow_chartreuse", "role": "accent", "ml": 15}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 7.5}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "brandy_crusta": {"method": "shaken", "served": "up", "components": [{"ingredient": "cognac", "role": "base", "ml": 45}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 15}, {"ingredient": "cointreau", "role": "sweetener", "ml": 10}, {"ingredient": "maraschino", "role": "accent", "ml": 5}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "mezcal_sour": {"method": "shaken", "served": "up", "components": [{"ingredient": "mezcal", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}], "garnish": []}, "tequila_sour": {"method": "shaken", "served": "either", "components": [{"ingredient": "tequila_blanco", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}], "garnish": []}, "french_75": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 45}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}, {"ingredient": "prosecco", "role": "accent", "ml": 90}], "garnish": ["lemon_twist"]}, "southside": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}], "garnish": ["mint_sprig"]}, "army_navy": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 60}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "orgeat", "role": "sweetener", "ml": 15}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "paradise": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 45}, {"ingredient": "apricot_liqueur", "role": "sweetener", "ml": 22}, {"ingredient": "orange_juice", "role": "citrus", "ml": 15}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 7.5}], "garnish": []}, "saturn": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 45}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "falernum", "role": "sweetener", "ml": 15}, {"ingredient": "orgeat", "role": "sweetener", "ml": 7.5}], "garnish": []}, "industry_sour": {"method": "shaken", "served": "up", "components": [{"ingredient": "fernet_branca", "role": "base", "ml": 30}, {"ingredient": "green_chartreuse", "role": "base", "ml": 30}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}], "garnish": []}, "division_bell": {"method": "shaken", "served": "up", "components": [{"ingredient": "mezcal", "role": "base", "ml": 30}, {"ingredient": "aperol", "role": "modifier", "ml": 22}, {"ingredient": "maraschino", "role": "accent", "ml": 15}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22}], "garnish": []}, "el_diablo": {"method": "built", "served": "on_ice", "components": [{"ingredient": "tequila_blanco", "role": "base", "ml": 45}, {"ingredient": "lime_juice", "role": "citrus", "ml": 15}, {"ingredient": "creme_de_cassis", "role": "sweetener", "ml": 15}, {"ingredient": "ginger_beer", "role": "accent", "ml": 90}], "garnish": ["lime_wheel"]}, "trinidad_sour": {"method": "shaken", "served": "up", "components": [{"ingredient": "angostura_bitters", "role": "base", "ml": 45}, {"ingredient": "orgeat", "role": "sweetener", "ml": 30}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "rye_whiskey", "role": "accent", "ml": 15}], "garnish": []}, "jungle_bird": {"method": "shaken", "served": "on_ice", "components": [{"ingredient": "dark_rum", "role": "base", "ml": 45}, {"ingredient": "campari", "role": "modifier", "ml": 22}, {"ingredient": "pineapple_juice", "role": "citrus", "ml": 45}, {"ingredient": "lime_juice", "role": "citrus", "ml": 15}, {"ingredient": "demerara_syrup", "role": "sweetener", "ml": 15}], "garnish": []}, "paloma": {"method": "built", "served": "on_ice", "components": [{"ingredient": "tequila_blanco", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 15}, {"ingredient": "grapefruit_juice", "role": "citrus", "ml": 45}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 10}], "garnish": ["lime_wheel"]}, "mai_tai": {"method": "shaken", "served": "on_ice", "components": [{"ingredient": "aged_rum", "role": "base", "ml": 45}, {"ingredient": "overproof_rum", "role": "base", "ml": 15}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "curacao", "role": "sweetener", "ml": 15}, {"ingredient": "orgeat", "role": "sweetener", "ml": 15}], "garnish": ["lime_wheel"]}, "chartreuse_swizzle": {"method": "built", "served": "on_ice", "components": [{"ingredient": "green_chartreuse", "role": "base", "ml": 45}, {"ingredient": "pineapple_juice", "role": "citrus", "ml": 30}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "falernum", "role": "sweetener", "ml": 15}], "garnish": []}, "corn_n_oil": {"method": "built", "served": "on_ice", "components": [{"ingredient": "dark_rum", "role": "base", "ml": 60}, {"ingredient": "falernum", "role": "modifier", "ml": 22}, {"ingredient": "lime_juice", "role": "citrus", "ml": 15}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["lime_wheel"]}, "planter_punch": {"method": "shaken", "served": "on_ice", "components": [{"ingredient": "dark_rum", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 30}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": []}, "lion_tail": {"method": "shaken", "served": "up", "components": [{"ingredient": "bourbon", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "allspice_dram", "role": "accent", "ml": 15}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 7.5}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": []}, "singapore_sling": {"method": "shaken", "served": "on_ice", "components": [{"ingredient": "gin", "role": "base", "ml": 45}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 15}, {"ingredient": "cherry_heering", "role": "sweetener", "ml": 15}, {"ingredient": "cointreau", "role": "accent", "ml": 7.5}, {"ingredient": "benedictine", "role": "accent", "ml": 7.5}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["cherry"]}, "mojito": {"method": "built", "served": "on_ice", "components": [{"ingredient": "white_rum", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}], "garnish": ["mint_sprig"]}, "mint_julep": {"method": "built", "served": "on_ice", "components": [{"ingredient": "bourbon", "role": "base", "ml": 60}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 10}], "garnish": ["mint_sprig"]}, "aperol_spritz": {"method": "built", "served": "on_ice", "components": [{"ingredient": "aperol", "role": "base", "ml": 60}, {"ingredient": "prosecco", "role": "modifier", "ml": 90}, {"ingredient": "sparkling_water", "role": "accent", "ml": 60}], "garnish": ["orange_twist"]}, "dark_and_stormy": {"method": "built", "served": "on_ice", "components": [{"ingredient": "dark_rum", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 15}, {"ingredient": "ginger_beer", "role": "accent", "ml": 120}], "garnish": ["lime_wheel"]}, "scotch_old_fashioned": {"method": "built", "served": "on_ice", "components": [{"ingredient": "scotch", "role": "base", "ml": 60}, {"ingredient": "demerara_syrup", "role": "sweetener", "ml": 7.5}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["orange_twist"]}, "irish_old_fashioned": {"method": "built", "served": "on_ice", "components": [{"ingredient": "irish_whiskey", "role": "base", "ml": 60}, {"ingredient": "demerara_syrup", "role": "sweetener", "ml": 7.5}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["orange_twist"]}, "tequila_old_fashioned": {"method": "built", "served": "on_ice", "components": [{"ingredient": "tequila_reposado", "role": "base", "ml": 60}, {"ingredient": "agave_syrup", "role": "sweetener", "ml": 7.5}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["orange_twist"]}, "perfect_manhattan": {"method": "stirred", "served": "up", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 60}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 15}, {"ingredient": "dry_vermouth", "role": "modifier", "ml": 15}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["cherry"]}, "dry_manhattan": {"method": "stirred", "served": "up", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 60}, {"ingredient": "dry_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "fifty_fifty_martini": {"method": "stirred", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 45}, {"ingredient": "dry_vermouth", "role": "modifier", "ml": 45}, {"ingredient": "orange_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "vesper": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 45}, {"ingredient": "vodka", "role": "base", "ml": 15}, {"ingredient": "lillet_blanc", "role": "modifier", "ml": 7.5}], "garnish": ["lemon_twist"]}, "manhattan_cognac": {"method": "stirred", "served": "up", "components": [{"ingredient": "cognac", "role": "base", "ml": 60}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 30}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["cherry"]}, "blood_and_sand": {"method": "shaken", "served": "up", "components": [{"ingredient": "scotch", "role": "base", "ml": 22.5}, {"ingredient": "cherry_heering", "role": "sweetener", "ml": 22.5}, {"ingredient": "sweet_vermouth", "role": "modifier", "ml": 22.5}, {"ingredient": "orange_juice", "role": "citrus", "ml": 22.5}], "garnish": ["cherry"]}, "pegu_club": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 45}, {"ingredient": "curacao", "role": "accent", "ml": 15}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}, {"ingredient": "orange_bitters", "role": "seasoning", "ml": null}], "garnish": ["lime_wheel"]}, "cardinale": {"method": "stirred", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 40}, {"ingredient": "dry_vermouth", "role": "modifier", "ml": 20}, {"ingredient": "campari", "role": "accent", "ml": 10}], "garnish": ["lemon_twist"]}, "twentieth_century": {"method": "shaken", "served": "up", "components": [{"ingredient": "gin", "role": "base", "ml": 45}, {"ingredient": "lillet_blanc", "role": "modifier", "ml": 22.5}, {"ingredient": "white_creme_de_cacao", "role": "sweetener", "ml": 15}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 22.5}], "garnish": ["lemon_twist"]}, "bamboo": {"method": "stirred", "served": "up", "components": [{"ingredient": "fino_sherry", "role": "base", "ml": 45}, {"ingredient": "dry_vermouth", "role": "modifier", "ml": 45}, {"ingredient": "orange_bitters", "role": "seasoning", "ml": null}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "improved_whiskey_cocktail": {"method": "stirred", "served": "up", "components": [{"ingredient": "rye_whiskey", "role": "base", "ml": 60}, {"ingredient": "maraschino", "role": "accent", "ml": 7.5}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 7.5}, {"ingredient": "peychauds_bitters", "role": "seasoning", "ml": null}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}, {"ingredient": "absinthe", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "widows_kiss": {"method": "stirred", "served": "up", "components": [{"ingredient": "calvados", "role": "base", "ml": 45}, {"ingredient": "yellow_chartreuse", "role": "modifier", "ml": 22.5}, {"ingredient": "benedictine", "role": "modifier", "ml": 22.5}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": []}, "gin_rickey": {"method": "built", "served": "on_ice", "components": [{"ingredient": "gin", "role": "base", "ml": 60}, {"ingredient": "lime_juice", "role": "citrus", "ml": 15}, {"ingredient": "sparkling_water", "role": "accent", "ml": 120}], "garnish": ["lime_wheel"]}, "horses_neck": {"method": "built", "served": "on_ice", "components": [{"ingredient": "bourbon", "role": "base", "ml": 60}, {"ingredient": "ginger_ale", "role": "accent", "ml": 120}, {"ingredient": "angostura_bitters", "role": "seasoning", "ml": null}], "garnish": ["lemon_twist"]}, "floradora": {"method": "built", "served": "on_ice", "components": [{"ingredient": "gin", "role": "base", "ml": 60}, {"ingredient": "raspberry_syrup", "role": "sweetener", "ml": 15}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "ginger_ale", "role": "accent", "ml": 90}], "garnish": []}, "sherry_cobbler": {"method": "shaken", "served": "on_ice", "components": [{"ingredient": "amontillado_sherry", "role": "base", "ml": 90}, {"ingredient": "simple_syrup", "role": "sweetener", "ml": 15}, {"ingredient": "orange_juice", "role": "citrus", "ml": 7.5}, {"ingredient": "lemon_juice", "role": "citrus", "ml": 7.5}], "garnish": ["orange_twist"]}, "dons_special_daiquiri": {"method": "shaken", "served": "up", "components": [{"ingredient": "aged_rum", "role": "base", "ml": 30}, {"ingredient": "white_rum", "role": "base", "ml": 30}, {"ingredient": "passion_fruit_syrup", "role": "sweetener", "ml": 15}, {"ingredient": "lime_juice", "role": "citrus", "ml": 22.5}, {"ingredient": "honey_syrup", "role": "sweetener", "ml": 7.5}], "garnish": []}, "garibaldi": {"method": "built", "served": "on_ice", "components": [{"ingredient": "campari", "role": "base", "ml": 60}, {"ingredient": "orange_juice", "role": "citrus", "ml": 120}], "garnish": ["orange_twist"]}, "brandy_alexander": {"method": "shaken", "served": "up", "components": [{"ingredient": "cognac", "role": "base", "ml": 30}, {"ingredient": "dark_creme_de_cacao", "role": "sweetener", "ml": 30}, {"ingredient": "heavy_cream", "role": "modifier", "ml": 30}], "garnish": []}, "porto_flip": {"method": "shaken", "served": "up", "components": [{"ingredient": "ruby_port", "role": "base", "ml": 45}, {"ingredient": "cognac", "role": "base", "ml": 15}, {"ingredient": "egg_yolk", "role": "modifier", "ml": 30}], "garnish": []}};
 
-const STRATEGY_EXPLANATIONS = {
-  tau: `<strong>Perceptual Blend</strong><br>
-Controls how much intense ingredients influence the clustering.
-Low τ: a dash of Chartreuse or Fernet dominates a drink's character.
-High τ: every ingredient contributes proportionally by volume.<br><br>
-<strong>Look for:</strong> At low τ, drinks anchored by a punchy accent cluster together.
-At high τ, drinks with similar overall flavor profiles are nearest neighbors.<br><br>
-<strong>Tip:</strong> Start in the middle, then slide left to see "punch-driven" groupings
-or right for "volume-proportional" ones.`,
+const NEUTRAL = '#b0b0c0';
+const spiritColors = {
+  // Gin → sapphire
+  gin:'#99eef7', old_tom_gin:'#99eef7',
+  // Whiskey family → wine red
+  rye_whiskey:'#c45468', bourbon:'#c45468', scotch:'#c45468', irish_whiskey:'#c45468',
+  // Agave family → orange-peach
+  tequila_blanco:'#e0924a', tequila_reposado:'#d88440', mezcal:'#d07c38',
+  // Other → neutral
+  white_rum:NEUTRAL, aged_rum:NEUTRAL, cognac:NEUTRAL,
+  _default:NEUTRAL,
+};
+const LEMON = '#d4c45a';
+const LIME = '#6aaa6e';
 
-  blend_struct: `<strong>Taste + Structure</strong><br>
-Balances between how a cocktail <em>tastes</em> and how it's <em>constructed</em>.
-Flavor = the 15-dimensional taste profile. Structure = proportions of base, modifier,
-citrus, accent, plus serving style.<br><br>
-<strong>Look for:</strong> Slide toward "How it tastes" and similar flavors cluster;
-slide toward "How it's made" and similar recipes cluster.
-Two drinks can taste alike but be built very differently.<br><br>
-<strong>Tip:</strong> The sweet spot is often around α = 0.50 (balanced).`,
+// Interactive state
+let pinnedNodeId = null;   // tooltip stays open until user clicks elsewhere
 
-  role_slot: `<strong>Recipe Grammar</strong><br>
-Compares drinks slot-by-slot: base vs. base, modifier vs. modifier, citrus vs. citrus.
-Each cocktail becomes a 60-dimensional vector (four 15-dim flavor profiles).<br><br>
-<strong>Look for:</strong> A Manhattan and a Bijou are close because their base and
-modifier slots are flavor-similar. A Manhattan and a Daiquiri are far apart because
-one has no citrus slot, the other has no modifying slot.<br><br>
-<strong>Unique:</strong> The only strategy that respects ingredient <em>roles</em>,
-not just overall flavor.`
+// Adjustable parameters - starting from user-tuned layout
+let layoutParams = {
+  sour: {
+    rings: [0, 102, 207, 193, 250, 341],
+    branchAngles: {
+      "_rum": 0.5207692401039824,
+      "_bourbon": 2.6611053348171034,
+      "_gin_lemon": -2.2856546666128383,
+      "_gin_lime": -1.700293504137243,
+      "_cognac": 1.857740983076892,
+      "_gin": -2.0041773231206177,
+      "_tequila": -1.0368803885989002,
+      "_mezcal": -0.37779712737978044,
+      "sidecar": 1.853418769394148,
+      "champs_elysees": 1.675679250523649,
+      "gin_sour": -2.2888958545393394,
+      "white_lady": -2.1272675622109425,
+      "whiskey_sour": 2.678034304735664,
+      "final_ward": 2.829296927684433,
+      "gold_rush": 8.816674826211345,
+      "paper_plane": 2.996374918901171
+    },
+    labelPositions: {
+      "_rum": 12.035105539340577,
+      "_cognac": 11.937207322888469,
+      "_bourbon": 11.144771082027766,
+      "_gin": 16.229509186682293,
+      "_gin_lemon": -3.9579459494854916
+    },
+    neutralEdgeColor: '#5a5652'
+  },
+  stirred: {
+    rings: [0, 101, 134, 228, 266],
+    branchAngles: {
+      "_rum_s": 0.6039698653217503,
+      "_gin_dry": 2.7247941155974083,
+      "_irish": -0.5293172104354323,
+      "_rye": -1.5677840772992793,
+      "_gin_sweet": -2.56468187100303,
+      "_scotch": -0.14894824079837005,
+      "martini": 2.7278092389842423,
+      "tuxedo": 2.841052154357922,
+      "fifty_fifty_martini": 2.5058397724770836,
+      "alaska": 3.0382407982895487,
+      "palmetto": 0.6060541763880707
+    },
+    labelPositions: {
+      "_irish": 9.712808339171545,
+      "_scotch": 10.264109055205424,
+      "_rum_s": 5.041806395200126
+    },
+    neutralEdgeColor: '#c4956a'
+  }
 };
 
-// Colorblind-friendly palette (Okabe-Ito with adjustments for black background)
-const CATEGORICAL_PALETTES = {
-  base_spirit: {
-    whiskey: "#CC79A7", // Reddish purple (distinguishable)
-    gin:     "#56B4E9", // Sky blue (highly visible)
-    agave:   "#009E73", // Bluish green (good contrast)
-    rum:     "#F0E442", // Yellow (bright on black)
-    brandy:  "#E69F00", // Orange (warm, visible)
-    other:   "#666666", // Darker gray (includes vodka & mixed)
-  },
-  family: {
-    sour:           "#56B4E9", // Sky blue
-    spirit_forward: "#E69F00", // Orange
-    built:          "#009E73", // Bluish green
-    other:          "#999999", // Gray
-  },
-  served: {
-    up:     "#E69F00", // Orange
-    on_ice: "#56B4E9", // Sky blue
-    either: "#CC79A7", // Reddish purple
-  },
-  dominant_flavor: {
-    sweet:  "#f97316",
-    bitter: "#22d3ee",
-    herbal: "#4ade80",
-    citrus: "#fbbf24",
-    fruit:  "#fb7185",
-    spice:  "#a78bfa",
-    other:  "#52525b",
-  },
+
+function getSpiritColor(key) {
+  const r = recipes[key]; if (!r) return spiritColors._default;
+  const b = r.components.filter(c => c.role === 'base');
+  return b.length ? (spiritColors[b[0].ingredient] || spiritColors._default) : spiritColors._default;
+}
+
+function prettyName(key) {
+  const o = {'bees_knees':"Bee's Knees",'corpse_reviver_2':'Corpse Reviver #2','tommys_margarita':"Tommy's Margarita",'fifty_fifty_martini':'50/50 Martini','vieux_carre':'Vieux Carré','naked_and_famous':'Naked & Famous','champs_elysees':'Champs-Élysées','oaxaca_old_fashioned':'Oaxaca Old Fashioned','mezcal_negroni':'Mezcal Negroni'};
+  return o[key] || key.split('_').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');
+}
+
+function prettyIngredient(k) { return k.replace(/_/g,' '); }
+
+// Tree data (copied from original)
+const sourTree = {
+  id:'_root', isRoot:true,
+  children: [
+    { id:'_gin', label:'GIN', isBranch:true, children: [
+      { id:'_gin_lemon', label:'LEMON', isBranch:true, citrusLabel:true, lineColor:LEMON, children: [
+        { id:'gin_sour', swap:'the basic', children: [
+          { id:'bees_knees', swap:'simple → honey syrup' },
+          { id:'fitzgerald', swap:'+ Angostura bitters' },
+          { id:'white_lady', swap:'simple → Cointreau', children: [
+            { id:'aviation', swap:'Cointreau → maraschino, + crème de violette' },
+            { id:'corpse_reviver_2', swap:'+ Cocchi Americano, + absinthe rinse' },
+          ]},
+          { id:'army_navy', swap:'simple → orgeat' },
+        ]},
+      ]},
+      { id:'_gin_lime', label:'LIME', isBranch:true, citrusLabel:true, lineColor:LIME, children: [
+        { id:'gimlet', swap:'the basic', children: [
+          { id:'southside', swap:'+ mint' },
+          { id:'last_word', swap:'simple → maraschino, + green Chartreuse' },
+        ]},
+      ]},
+    ]},
+    { id:'_bourbon', label:'BOURBON', isBranch:true, children: [
+      { id:'_bourbon_pass', isBranch:true, tiedToParent:true, label:'LEMON', citrusLabel:true, lineColor:LEMON, children: [
+        { id:'whiskey_sour', swap:'the basic', children: [
+          { id:'gold_rush', swap:'simple → honey syrup' },
+          { id:'final_ward', swap:'gin → rye, lime → lemon' },
+          { id:'paper_plane', swap:'simple → Aperol, + Amaro Nonino' },
+        ]},
+      ]},
+    ]},
+    { id:'_cognac', label:'COGNAC', isBranch:true, children: [
+      { id:'_cognac_pass', isBranch:true, tiedToParent:true, label:'LEMON', citrusLabel:true, lineColor:LEMON, children: [
+        { id:'sidecar', swap:'simple → Cointreau', children: [
+          { id:'champs_elysees', swap:'Cointreau → yellow Chartreuse, + simple' },
+        ]},
+      ]},
+    ]},
+    { id:'_rum', label:'RUM', isBranch:true, children: [
+      { id:'_rum_pass', isBranch:true, tiedToParent:true, label:'LIME', citrusLabel:true, lineColor:LIME, children: [
+        { id:'daiquiri', swap:'the basic' },
+      ]},
+    ]},
+    { id:'_tequila', label:'TEQUILA', isBranch:true, children: [
+      { id:'_tequila_pass', isBranch:true, tiedToParent:true, label:'LIME', citrusLabel:true, lineColor:LIME, children: [
+        { id:'tommys_margarita', swap:'the basic (agave syrup)', children: [
+          { id:'margarita', swap:'agave → Cointreau' },
+          { id:'paloma', swap:'+ grapefruit juice' },
+        ]},
+      ]},
+    ]},
+    { id:'_mezcal', label:'MEZCAL', isBranch:true, children: [
+      { id:'_mezcal_pass', isBranch:true, tiedToParent:true, label:'LIME', citrusLabel:true, lineColor:LIME, children: [
+        { id:'mezcal_sour', swap:'the basic', children: [
+          { id:'naked_and_famous', swap:'simple → Aperol, + yellow Chartreuse' },
+          { id:'division_bell', swap:'simple → Aperol, + maraschino' },
+        ]},
+      ]},
+    ]},
+  ]
 };
 
-// Use Viridis for better colorblind accessibility
-const SEQUENTIAL_COLOR = d3.scaleSequential(d3.interpolateViridis).domain([0, 1]);
+const stirredTree = {
+  id:'_root', isRoot:true,
+  children: [
+    { id:'_rye', label:'RYE', isBranch:true, children: [
+      { id:'manhattan', swap:'the archetype', children: [
+        { id:'perfect_manhattan', swap:'split sweet/dry vermouth' },
+        { id:'brooklyn', swap:'sweet → dry vermouth, + maraschino' },
+        { id:'black_manhattan', swap:'vermouth → Averna' },
+        { id:'greenpoint', swap:'+ yellow Chartreuse' },
+        { id:'monte_carlo', swap:'vermouth → Bénédictine' },
+        { id:'vieux_carre', swap:'split rye/cognac, + Bénédictine' },
+      ]},
+    ]},
+    { id:'_gin_sweet', label:'GIN + SWEET', isBranch:true, children: [
+      { id:'martinez', swap:'gin needs + maraschino to compensate', children: [
+        { id:'vancouver', swap:'maraschino → Bénédictine' },
+        { id:'bijou', swap:'maraschino → green Chartreuse (equal parts)' },
+        { id:'negroni', swap:'maraschino → Campari', children: [
+          { id:'boulevardier', swap:'gin → bourbon' },
+          { id:'mezcal_negroni', swap:'gin → mezcal' },
+        ]},
+      ]},
+    ]},
+    { id:'_gin_dry', label:'GIN + DRY', isBranch:true, children: [
+      { id:'martini', swap:'dry vermouth, orange bitters', children: [
+        { id:'fifty_fifty_martini', swap:'equal parts gin/vermouth' },
+        { id:'tuxedo', swap:'+ maraschino + absinthe' },
+        { id:'alaska', swap:'dry vermouth → yellow Chartreuse' },
+      ]},
+    ]},
+    { id:'_rum_s', label:'RUM', isBranch:true, children: [
+      { id:'palmetto', swap:'aged rum + sweet vermouth' },
+    ]},
+    { id:'_scotch', label:'SCOTCH', isBranch:true, children: [
+      { id:'rob_roy', swap:'scotch + sweet vermouth', children: [
+        { id:'bobby_burns', swap:'+ Bénédictine' },
+      ]},
+    ]},
+    { id:'_irish', label:'IRISH', isBranch:true, children: [
+      { id:'tipperary', swap:'Irish whiskey + sweet vermouth + green Chartreuse' },
+    ]},
+    { id:'_of', isBranch:true, degenerate:true, noLabel:true, children: [
+      { id:'old_fashioned', swap:'vermouth → sugar (degenerate case)', children: [
+        { id:'oaxaca_old_fashioned', swap:'bourbon → reposado/mezcal, sugar → agave' },
+        { id:'sazerac', swap:"bourbon → rye, + Peychaud's, + absinthe rinse" },
+      ]},
+    ]},
+  ]
+};
 
-// 21 steps: 0.00, 0.05, 0.10, … 1.00
-const ALPHA_STEPS = Array.from({length: 21}, (_, i) => Math.round(i * 5) / 100);
-const ALPHA_KEY_MAP = Object.fromEntries(
-  ALPHA_STEPS.map((a, i) => [i, `blend_struct_a${String(Math.round(a * 100)).padStart(3, "0")}`])
-);
-
-// Tau values from our generation script (logspace 0.1 → 316)
-const TAU_VALUES = [0.1, 0.14, 0.196, 0.274, 0.383, 0.536, 0.75, 1.049, 1.468, 2.054,
-                    2.873, 4.019, 5.623, 7.867, 11.007, 15.399, 21.544, 30.142, 42.17, 58.997,
-                    82.54, 115.478, 161.56, 226.03, 316.228];
-
-// ────────────────────────────────────────────────────────────────────────────
-// State
-// ────────────────────────────────────────────────────────────────────────────
-
-let DATA = null;
-let currentStrategy = "tau";
-let currentAlpha    = 10;  // index into ALPHA_STEPS (0.50 = balanced)
-let currentTau      = 12;  // index into TAU_VALUES (~5.62 = middle)
-let currentColor    = "base_spirit";
-let showLabels      = false;
-let highlightFamilies = new Set(["sour", "spirit_forward", "built", "other"]);
-let pinnedTooltip   = false;
-let pinnedName      = null;
-let showOnlyStarred = false;  // For "Show only my cocktails"
-let highlightedCocktail = null;  // Currently clicked cocktail in the list
-
-// Ingredient filtering
-// Set of ingredient names the user has checked (i.e. "I have this")
-// null = not yet initialised (before data loads)
-let checkedIngredients = null;
-// Starred cocktails - stored in localStorage
-let starredCocktails = new Set();
-
-// ────────────────────────────────────────────────────────────────────────────
-// SVG setup
-// ────────────────────────────────────────────────────────────────────────────
-
-const svg    = d3.select("#scatter");
-const gMain  = svg.append("g").attr("class", "main-g");
-const gLines  = gMain.append("g").attr("class", "lines-g");   // leader lines — below dots
-const gDots   = gMain.append("g").attr("class", "dots-g");
-const gLabels = gMain.append("g").attr("class", "labels-g");  // labels — above dots
-
-const margin = { top: 30, right: 30, bottom: 30, left: 30 };
-let width, height, xScale, yScale;
-
-function resize() {
-  const el = document.getElementById("chart");
-  width  = el.clientWidth  - margin.left - margin.right;
-  height = el.clientHeight - margin.top  - margin.bottom;
-  gMain.attr("transform", `translate(${margin.left},${margin.top})`);
-  if (DATA) redraw(true);
+// Layout functions
+function countLeaves(n) {
+  return (!n.children||!n.children.length) ? 1 : n.children.reduce((s,c)=>s+countLeaves(c),0);
 }
 
-// ────────────────────────────────────────────────────────────────────────────
-// Helpers
-// ────────────────────────────────────────────────────────────────────────────
+function layoutTree(tree, familyName) {
+  const nodes=[], edges=[];
+  const params = layoutParams[familyName];
 
-function getStrategyKey() {
-  if (currentStrategy === "blend_struct") {
-    return ALPHA_KEY_MAP[currentAlpha];
-  }
-  if (currentStrategy === "tau") {
-    return String(TAU_VALUES[currentTau]);
-  }
-  return currentStrategy;
-}
+  function traverse(node,depth,aStart,aEnd,parentId,lineColor) {
+    const id=node.id, lc=node.lineColor||lineColor||null;
 
-function getPoints() {
-  const key = getStrategyKey();
-  if (currentStrategy === "tau") {
-    return DATA.strategies.tau[key].embedding;
-  }
-  return DATA.strategies[key].points;
-}
-
-function getNeighbors(name) {
-  const key = getStrategyKey();
-  if (currentStrategy === "tau") {
-    // Compute neighbors from 2D embedding distances
-    const emb = DATA.strategies.tau[key]?.embedding;
-    if (!emb || !emb[name]) return [];
-    const pt = emb[name];
-    return Object.entries(emb)
-      .filter(([n]) => n !== name)
-      .map(([n, p]) => ({
-        name: n,
-        distance: Math.sqrt((p.x - pt.x) ** 2 + (p.y - pt.y) ** 2)
-      }))
-      .sort((a, b) => a.distance - b.distance)
-      .slice(0, 5);
-  }
-  return (DATA.strategies[key].neighbors || {})[name] || [];
-}
-
-function dominantFlavor(recipe) {
-  const v = recipe.flavor_vector;
-  if (!v) return "other";
-  const FLAVOR_DIMS = ["sweet","bitter","saline","acid","herbal","spice","citrus","floral","fruit","smoke","oak","grain","vegetal","nutty","anise"];
-  const TRACKED = ["sweet","bitter","herbal","citrus","fruit","spice"];
-  let best = "other", bestVal = -Infinity;
-  TRACKED.forEach((d, _) => {
-    const idx = FLAVOR_DIMS.indexOf(d);
-    if (idx >= 0 && v[idx] > bestVal) { bestVal = v[idx]; best = d; }
-  });
-  return bestVal > 0 ? best : "other";
-}
-
-// Returns true if all required ingredients for a recipe are checked.
-// Garnishes are ignored (they don't gate the drink).
-// All components (including null-ml seasonings) must be checked.
-function isCocktailMakeable(recipe) {
-  if (!checkedIngredients) return true; // before init → show all
-  const comps = recipe.components || [];
-  for (const c of comps) {
-    if (!checkedIngredients.has(c.ingredient)) return false;
-  }
-  return true;
-}
-
-function getColorValue(name, recipe) {
-  const fv = recipe.flavor_vector || [];
-  const FLAVOR_DIMS = ["sweet","bitter","saline","acid","herbal","spice","citrus","floral","fruit","smoke","oak","grain","vegetal","nutty","anise"];
-  const idx = d => FLAVOR_DIMS.indexOf(d);
-
-  switch (currentColor) {
-    case "base_spirit":
-      // Lump vodka and mixed into "other"
-      const base = recipe.base_spirit;
-      if (base === "vodka" || base === "mixed") return "other";
-      return base;
-    case "family":           return recipe.family;
-    case "served":           return recipe.served;
-    case "dominant_flavor":  return dominantFlavor(recipe);
-    case "sweet":            return fv[idx("sweet")] ?? 0;
-    case "bitter":           return fv[idx("bitter")] ?? 0;
-    case "herbal":           return fv[idx("herbal")] ?? 0;
-    case "smoke":            return fv[idx("smoke")] ?? 0;
-    case "citrus_acid":      return (fv[idx("citrus")] ?? 0) + (fv[idx("acid")] ?? 0);
-    default:                 return 0;
-  }
-}
-
-function isCategorical(dim) {
-  return ["base_spirit","family","served","dominant_flavor"].includes(dim);
-}
-
-function colorFor(name, recipe) {
-  const val = getColorValue(name, recipe);
-  if (isCategorical(currentColor)) {
-    const palette = CATEGORICAL_PALETTES[currentColor] || {};
-    return palette[val] || "#52525b";
-  }
-  // Sequential: normalize roughly 0-1
-  const norm = currentColor === "citrus_acid" ? Math.min(val / 1.2, 1) : Math.min(val, 1);
-  return SEQUENTIAL_COLOR(norm);
-}
-
-// ────────────────────────────────────────────────────────────────────────────
-// Star functionality
-// ────────────────────────────────────────────────────────────────────────────
-function loadStarredCocktails() {
-  try {
-    const stored = localStorage.getItem('starredCocktails');
-    if (stored) {
-      starredCocktails = new Set(JSON.parse(stored));
-    }
-  } catch (e) {
-    console.warn('Failed to load starred cocktails:', e);
-  }
-}
-
-function saveStarredCocktails() {
-  try {
-    localStorage.setItem('starredCocktails', JSON.stringify(Array.from(starredCocktails)));
-  } catch (e) {
-    console.warn('Failed to save starred cocktails:', e);
-  }
-}
-
-function toggleStar(name) {
-  if (starredCocktails.has(name)) {
-    starredCocktails.delete(name);
-  } else {
-    starredCocktails.add(name);
-  }
-  saveStarredCocktails();
-  updateStarredCocktailsList();  // Update the cocktails list
-  redraw(false); // Redraw to update stars
-
-  // Update star button if tooltip is showing this cocktail
-  if (pinnedName === name || ttName.textContent === name.replace(/_/g, " ").toUpperCase()) {
-    ttStar.innerHTML = starredCocktails.has(name) ? "★" : "☆";
-    ttStar.classList.toggle("starred", starredCocktails.has(name));
-  }
-}
-
-// Update the starred cocktails list in the cocktails tab
-function updateStarredCocktailsList() {
-  const listEl = document.getElementById("starred-cocktails-list");
-  if (!listEl) return;
-
-  listEl.innerHTML = "";
-
-  if (starredCocktails.size === 0) {
-    listEl.innerHTML = '<div style="padding: 12px; text-align: center; color: var(--text-tertiary); font-size: 11px;">No starred cocktails yet.<br>Click the star in a cocktail\'s tooltip to add it.</div>';
-    return;
-  }
-
-  const sorted = Array.from(starredCocktails).sort();
-  sorted.forEach(name => {
-    const item = document.createElement("div");
-    item.className = "starred-cocktail-item";
-    if (name === highlightedCocktail) {
-      item.classList.add("highlighted");
+    // Check for adjusted angle for this branch. Tied-to-parent nodes
+    // (single-citrus passthroughs) always inherit parent angle — they are
+    // labels on the spirit's radial line, not real branches.
+    let adjustedAngle = null;
+    if (!node.tiedToParent && params.branchAngles && params.branchAngles[id]) {
+      adjustedAngle = params.branchAngles[id];
     }
 
-    item.innerHTML = `
-      <span class="star-icon">★</span>
-      <span>${name.replace(/_/g, " ")}</span>
-    `;
+    const angle = adjustedAngle !== null ? adjustedAngle : (aStart+aEnd)/2;
 
-    item.addEventListener("click", () => {
-      highlightedCocktail = highlightedCocktail === name ? null : name;
-      updateStarredCocktailsList();
-      redraw(false);
+    if(!node.children||!node.children.length) {
+      nodes.push({...node,depth,angle,_lineColor:lc});
+      if(parentId) edges.push({from:parentId,to:id,lineColor:lc});
+      return;
+    }
+
+    nodes.push({...node,depth,angle,_lineColor:lc});
+    if(parentId) edges.push({from:parentId,to:id,lineColor:lc});
+
+    // For branches with adjusted angles, recalculate child positions
+    if (adjustedAngle !== null && node.children) {
+      // Redistribute children around the adjusted angle
+      const totalSpread = aEnd - aStart;
+      const newStart = adjustedAngle - totalSpread/2;
+      const newEnd = adjustedAngle + totalSpread/2;
+      aStart = newStart;
+      aEnd = newEnd;
+    }
+
+    const cls=node.children.map(c=>countLeaves(c)), tot=cls.reduce((a,b)=>a+b,0);
+    let cur=aStart;
+    node.children.forEach((ch,i)=>{
+      const f=cls[i]/tot, cEnd=cur+f*(aEnd-aStart);
+      traverse(ch,depth+1,cur,cEnd,id,lc);
+      cur=cEnd;
     });
-
-    listEl.appendChild(item);
-  });
-}
-
-// ────────────────────────────────────────────────────────────────────────────
-// Shape generators
-// ────────────────────────────────────────────────────────────────────────────
-
-function dotShape(served) {
-  return served === "up"     ? "triangle"
-       : served === "on_ice" ? "square"
-       :                       "circle";
-}
-
-function appendDotShape(sel, r = 8) {
-  sel.each(function(d) {
-    const shape = dotShape(d.recipe.served);
-    const g = d3.select(this);
-    if (shape === "circle") {
-      g.append("circle").attr("r", r);
-    } else if (shape === "square") {
-      const s = r * 1.5;
-      g.append("rect").attr("x", -s/2).attr("y", -s/2).attr("width", s).attr("height", s).attr("rx", 1);
-    } else {
-      // inverted triangle (martini glass silhouette)
-      const pts = `0,${r} ${-r*0.9},${-r*0.7} ${r*0.9},${-r*0.7}`;
-      g.append("polygon").attr("points", pts);
-    }
-  });
-}
-
-// ────────────────────────────────────────────────────────────────────────────
-// Main draw / redraw
-// ────────────────────────────────────────────────────────────────────────────
-
-function buildScales(points) {
-  const xs = Object.values(points).map(p => p.x);
-  const ys = Object.values(points).map(p => p.y);
-  const xExt = d3.extent(xs);
-  const yExt = d3.extent(ys);
-  const padX = (xExt[1] - xExt[0]) * 0.1;
-  const padY = (yExt[1] - yExt[0]) * 0.1;
-  xScale = d3.scaleLinear().domain([xExt[0]-padX, xExt[1]+padX]).range([0, width]);
-  yScale = d3.scaleLinear().domain([yExt[0]-padY, yExt[1]+padY]).range([height, 0]);
-}
-
-function dotData(points) {
-  return Object.entries(points).map(([name, pt]) => ({
-    name,
-    x: pt.x,
-    y: pt.y,
-    recipe: DATA.recipes[name] || {},
-  }));
-}
-
-function redraw(animate = false) {
-  const points = getPoints();
-  buildScales(points);
-
-  const data = dotData(points);
-  const dur   = animate ? 500 : 0;
-
-  // ── Dots ────────────────────────────────────────────────────────────────
-  const dotSel = gDots.selectAll(".dot-g")
-    .data(data, d => d.name);
-
-  // ENTER
-  const enter = dotSel.enter()
-    .append("g")
-    .attr("class", "dot-g dot")
-    .attr("transform", d => `translate(${xScale(d.x)},${yScale(d.y)})`)
-    .on("mouseover", onMouseover)
-    .on("mouseout",  onMouseout)
-    .on("click",     onClick);
-
-  // Add star first (behind) for starred items
-  enter.each(function(d) {
-    const g = d3.select(this);
-    // Star will be added/removed dynamically
-  });
-
-  appendDotShape(enter);
-
-  // UPDATE (shape already exists)
-  const all = enter.merge(dotSel);
-
-  // Update stars (behind the dots)
-  all.each(function(d) {
-    const g = d3.select(this);
-    const starSel = g.selectAll(".star-bg");
-
-    if (starredCocktails.has(d.name)) {
-      if (starSel.empty()) {
-        // Add star if not present - insert before the shape
-        const star = g.insert("path", ":first-child")
-          .attr("class", "star-bg")
-          .attr("d", d3.symbol().type(d3.symbolStar).size(350)())
-          .attr("fill", "none")
-          .attr("stroke", "#d4af37")
-          .attr("stroke-width", 2)
-          .attr("opacity", 0.9);
-      }
-    } else {
-      // Remove star if present
-      starSel.remove();
-    }
-  });
-
-  // Color & opacity (instant) - no outline needed now
-  all.selectAll("circle,rect,polygon")
-    .attr("fill", d => colorFor(d.name, d.recipe))
-    .attr("fill-opacity", 0.9)
-    .attr("stroke", "#0f0f12")
-    .attr("stroke-width", 0.5);
-
-  // Dim non-highlighted families OR unmakeable cocktails OR show only starred
-  all.classed("dimmed", d => {
-    // If showing only starred, dim non-starred
-    if (showOnlyStarred && !starredCocktails.has(d.name)) return true;
-    // If a cocktail is highlighted, dim all others
-    if (highlightedCocktail && d.name !== highlightedCocktail) return true;
-    // Otherwise use normal dimming rules
-    return !highlightFamilies.has(d.recipe.family) || !isCocktailMakeable(d.recipe);
-  });
-
-  // Highlight the selected cocktail
-  all.classed("highlighted", d => d.name === highlightedCocktail);
-
-  // Transition position
-  if (animate) {
-    all.transition().duration(dur).ease(d3.easeCubicInOut)
-      .attr("transform", d => `translate(${xScale(d.x)},${yScale(d.y)})`);
-  } else {
-    all.attr("transform", d => `translate(${xScale(d.x)},${yScale(d.y)})`);
   }
 
-  dotSel.exit().remove();
-
-  // ── Labels + leader lines ────────────────────────────────────────────────
-  if (showLabels) {
-    drawLabels(data);
-  } else {
-    gLabels.selectAll(".dot-label").remove();
-    gLines.selectAll(".label-line").remove();
-  }
-}
-
-// ── Label force simulation ───────────────────────────────────────────────────
-let labelSimulation = null;
-
-function drawLabels(data) {
-  // Each node: dot position (fx/fy fixed) + floating label position (x/y)
-  const nodes = data.map(d => ({
-    name:    d.name,
-    recipe:  d.recipe,
-    dotX:    xScale(d.x),   // fixed dot position
-    dotY:    yScale(d.y),
-    x:       xScale(d.x),   // label starts at dot, then floats
-    y:       yScale(d.y),
-  }));
-
-  // Stop any previous simulation
-  if (labelSimulation) labelSimulation.stop();
-
-  // ── Text elements ──────────────────────────────────────────────────────
-  const textSel = gLabels.selectAll(".dot-label")
-    .data(nodes, d => d.name);
-
-  textSel.exit().remove();
-
-  const textEnter = textSel.enter()
-    .append("text")
-    .attr("class", "dot-label")
-    .attr("text-anchor", "middle")
-    .text(d => d.name.replace(/_/g, " "));
-
-  const texts = textEnter.merge(textSel)
-    .classed("dimmed", d => !highlightFamilies.has(d.recipe.family) || !isCocktailMakeable(d.recipe));
-
-  // ── Line elements ──────────────────────────────────────────────────────
-  const lineSel = gLines.selectAll(".label-line")
-    .data(nodes, d => d.name);
-
-  lineSel.exit().remove();
-
-  const lineEnter = lineSel.enter()
-    .append("line")
-    .attr("class", "label-line");
-
-  const lines = lineEnter.merge(lineSel)
-    .classed("dimmed", d => !highlightFamilies.has(d.recipe.family) || !isCocktailMakeable(d.recipe));
-
-  // Approximate text half-width for collision radius (chars × ~3.5px at 10px font)
-  const collideR = d => (d.name.length * 3.5) / 2 + 4;
-
-  labelSimulation = d3.forceSimulation(nodes)
-    .force("collide", d3.forceCollide().radius(collideR).strength(0.8).iterations(3))
-    // Spring each label back toward its dot
-    .force("x", d3.forceX(d => d.dotX).strength(0.12))
-    .force("y", d3.forceY(d => d.dotY).strength(0.12))
-    .alphaDecay(0.03)
-    .on("tick", () => {
-      texts
-        .attr("x", d => d.x)
-        .attr("y", d => d.y);
-
-      lines
-        .attr("x1", d => d.dotX)
-        .attr("y1", d => d.dotY)
-        .attr("x2", d => d.x)
-        .attr("y2", d => d.y)
-        // Hide line when label is very close to dot
-        .attr("visibility", d => {
-          const dx = d.x - d.dotX, dy = d.y - d.dotY;
-          return Math.sqrt(dx*dx + dy*dy) < 6 ? "hidden" : "visible";
-        });
+  nodes.push({...tree,depth:0,angle:-Math.PI/2,_lineColor:null});
+  const main=tree.children.filter(c=>!c.degenerate), deg=tree.children.filter(c=>c.degenerate);
+  const mLeaves=main.reduce((s,c)=>s+countLeaves(c),0);
+  const aS=-176*Math.PI/180, aE=-4*Math.PI/180;
+  let cur=aS;
+  main.forEach(ch=>{
+    const l=countLeaves(ch),f=l/mLeaves,cE=cur+f*(aE-aS);
+    traverse(ch,1,cur,cE,tree.id,ch.lineColor||null);
+    cur=cE;
+  });
+  if(deg.length) {
+    const dL=deg.reduce((s,c)=>s+countLeaves(c),0), dS=40*Math.PI/180, dE=140*Math.PI/180;
+    let dC=dS;
+    deg.forEach(ch=>{
+      const l=countLeaves(ch),f=l/dL,cE=dC+f*(dE-dS);
+      traverse(ch,1,dC,cE,tree.id,null);
+      dC=cE;
     });
-}
-
-// ────────────────────────────────────────────────────────────────────────────
-// Tooltip
-// ────────────────────────────────────────────────────────────────────────────
-
-const tooltip    = document.getElementById("tooltip");
-const ttName     = document.getElementById("tt-name");
-const ttStar     = document.getElementById("tt-star");
-const ttMeta     = document.getElementById("tt-meta");
-const ttComps    = document.getElementById("tt-components");
-const ttGarnish  = document.getElementById("tt-garnish");
-const ttNeighbors = document.getElementById("tt-neighbors");
-
-function showTooltip(name, recipe, event) {
-  ttName.textContent = name.replace(/_/g, " ").toUpperCase();
-
-  // Update star button
-  ttStar.innerHTML = starredCocktails.has(name) ? "★" : "☆";
-  ttStar.classList.toggle("starred", starredCocktails.has(name));
-  ttStar.onclick = () => toggleStar(name);
-
-  ttMeta.textContent = `${recipe.method} · served ${(recipe.served||"").replace(/_/," ")}`;
-
-  // Components table
-  ttComps.innerHTML = "";
-  const liqComps = (recipe.components || []).filter(c => c.ml !== null);
-  const seasonings = (recipe.components || []).filter(c => c.ml === null);
-  const totalMl = liqComps.reduce((s, c) => s + c.ml, 0);
-
-  [...liqComps, ...seasonings].forEach(c => {
-    const tr = document.createElement("tr");
-    const pct = c.ml !== null ? `${Math.round(c.ml / totalMl * 100)}%` : "—";
-    tr.innerHTML = `<td>${c.ingredient.replace(/_/g," ")}</td><td>${c.role}</td><td>${c.ml !== null ? c.ml+"ml" : "—"} ${pct}</td>`;
-    ttComps.appendChild(tr);
-  });
-
-  // Garnish
-  const garnish = recipe.garnish || [];
-  ttGarnish.textContent = garnish.length ? `Garnish: ${garnish.map(g=>g.replace(/_/g," ")).join(", ")}` : "";
-
-  // Nearest neighbors
-  const nn = getNeighbors(name);
-  ttNeighbors.innerHTML = nn.map(n =>
-    `<div class="tt-nn-row">
-      <span class="tt-nn-name">${n.name.replace(/_/g," ")}</span>
-      <span class="tt-nn-dist">${n.distance.toFixed(3)}</span>
-    </div>`
-  ).join("");
-
-  // Position tooltip (keep it in viewport)
-  const chartRect = document.getElementById("chart").getBoundingClientRect();
-  let x = event.clientX - chartRect.left + 16;
-  let y = event.clientY - chartRect.top  + 16;
-  const tw = 300, th = 320;
-  if (x + tw > chartRect.width)  x = event.clientX - chartRect.left - tw - 16;
-  if (y + th > chartRect.height) y = event.clientY - chartRect.top  - th - 16;
-  tooltip.style.transform = `translate(${x}px, ${y}px)`;
-
-  tooltip.classList.add("visible");
-}
-
-function hideTooltip() {
-  if (!pinnedTooltip) tooltip.classList.remove("visible");
-}
-
-function onMouseover(event, d) {
-  if (pinnedTooltip && pinnedName !== d.name) return;
-  showTooltip(d.name, d.recipe, event);
-}
-
-function onMouseout() {
-  if (!pinnedTooltip) hideTooltip();
-}
-
-function onClick(event, d) {
-  event.stopPropagation();
-  if (pinnedTooltip && pinnedName === d.name) {
-    // Unpin
-    pinnedTooltip = false;
-    pinnedName    = null;
-    tooltip.classList.remove("pinned");
-    tooltip.classList.remove("visible");
-  } else {
-    pinnedTooltip = true;
-    pinnedName    = d.name;
-    tooltip.classList.add("pinned");
-    showTooltip(d.name, d.recipe, event);
   }
+  return {nodes,edges};
 }
 
-document.getElementById("tt-close").addEventListener("click", () => {
-  pinnedTooltip = false;
-  pinnedName    = null;
-  tooltip.classList.remove("pinned", "visible");
-});
+function renderCladogram(containerId, tree, familyColor, familyName) {
+  const container=document.getElementById(containerId);
+  container.innerHTML = ''; // Clear previous
 
-document.addEventListener("keydown", e => {
-  if (e.key === "Escape") {
-    pinnedTooltip = false;
-    pinnedName    = null;
-    tooltip.classList.remove("pinned", "visible");
-  }
-});
-
-svg.on("click", () => {
-  if (pinnedTooltip) {
-    pinnedTooltip = false;
-    pinnedName    = null;
-    tooltip.classList.remove("pinned", "visible");
-  }
-});
-
-// ────────────────────────────────────────────────────────────────────────────
-// Legend
-// ────────────────────────────────────────────────────────────────────────────
-
-function updateLegend() {
-  const container = document.getElementById("legend-items");
-  container.innerHTML = "";
-
-  if (isCategorical(currentColor)) {
-    const palette = CATEGORICAL_PALETTES[currentColor] || {};
-    Object.entries(palette).forEach(([key, color]) => {
-      const row = document.createElement("div");
-      row.className = "legend-row";
-      row.innerHTML = `<div class="legend-swatch" style="background:${color}"></div><span>${key.replace(/_/g," ")}</span>`;
-      container.appendChild(row);
-    });
-  } else {
-    // Sequential gradient
-    const grad = document.createElement("div");
-    grad.style.cssText = `width:100%;height:10px;border-radius:4px;background:linear-gradient(to right,${
-      d3.range(0, 1.01, 0.1).map(t => SEQUENTIAL_COLOR(t)).join(",")
-    });margin-bottom:4px;`;
-    const labels = document.createElement("div");
-    labels.style.cssText = "display:flex;justify-content:space-between;font-size:10px;color:#52525b;";
-    labels.innerHTML = "<span>low</span><span>high</span>";
-    container.appendChild(grad);
-    container.appendChild(labels);
-  }
-}
-
-// ────────────────────────────────────────────────────────────────────────────
-// Explanation panel
-// ────────────────────────────────────────────────────────────────────────────
-
-function updateExplanation() {
-  document.getElementById("explanation").innerHTML = STRATEGY_EXPLANATIONS[currentStrategy] || "";
-}
-
-// ────────────────────────────────────────────────────────────────────────────
-// Bottom panel toggle
-// ────────────────────────────────────────────────────────────────────────────
-
-document.getElementById("bottom-panel-toggle").addEventListener("click", () => {
-  document.getElementById("bottom-panel").classList.toggle("collapsed");
-});
-
-// ────────────────────────────────────────────────────────────────────────────
-// Controls wiring
-// ────────────────────────────────────────────────────────────────────────────
-
-// Strategy radio
-document.getElementById("strategy-group").addEventListener("click", e => {
-  const label = e.target.closest(".strategy-btn");
-  if (!label) return;
-  const strategy = label.dataset.strategy;
-  if (!strategy || strategy === currentStrategy) return;
-
-  // Update radio + active class
-  document.querySelectorAll(".strategy-btn").forEach(l => l.classList.remove("active"));
-  label.classList.add("active");
-  label.querySelector("input").checked = true;
-  currentStrategy = strategy;
-
-  // Slide open/closed the relevant slider drawer
-  document.getElementById("alpha-row").classList.toggle("open", strategy === "blend_struct");
-  document.getElementById("tau-row").classList.toggle("open", strategy === "tau");
-
-  updateExplanation();
-  if (DATA) redraw(true);
-});
-
-// α slider
-function setAlpha(idx) {
-  currentAlpha = Math.max(0, Math.min(20, idx));
-  document.getElementById("alpha-slider").value = currentAlpha;
-  const alpha = ALPHA_STEPS[currentAlpha];
-  document.getElementById("alpha-value").textContent =
-    `α = ${alpha.toFixed(2)} (${alpha === 0.5 ? "balanced" : alpha < 0.5 ? "more structure" : "more flavor"})`;
-  if (DATA && currentStrategy === "blend_struct") redraw(true);
-}
-
-document.getElementById("alpha-slider").addEventListener("input", e => setAlpha(parseInt(e.target.value)));
-document.getElementById("alpha-dec").addEventListener("click", () => setAlpha(currentAlpha - 1));
-document.getElementById("alpha-inc").addEventListener("click", () => setAlpha(currentAlpha + 1));
-
-// τ slider
-function setTau(idx) {
-  currentTau = Math.max(0, Math.min(24, idx));
-  document.getElementById("tau-slider").value = currentTau;
-  const tau = TAU_VALUES[currentTau];
-  const description = tau < 0.5 ? "intensity-dominated" : tau < 3 ? "intense + volume" : tau < 30 ? "balanced" : tau < 100 ? "volume-dominated" : "≈ Flavor Blend";
-  document.getElementById("tau-value").textContent = `τ = ${tau < 10 ? tau.toFixed(2) : tau.toFixed(0)} (${description})`;
-  if (DATA && currentStrategy === "tau") redraw(true);
-}
-
-document.getElementById("tau-slider").addEventListener("input", e => setTau(parseInt(e.target.value)));
-document.getElementById("tau-dec").addEventListener("click", () => setTau(currentTau - 1));
-document.getElementById("tau-inc").addEventListener("click", () => setTau(currentTau + 1));
-
-// Color by
-document.getElementById("color-select").addEventListener("change", e => {
-  currentColor = e.target.value;
-  updateLegend();
-  if (DATA) redraw(false);
-});
-
-// Show labels
-document.getElementById("show-labels").addEventListener("change", e => {
-  showLabels = e.target.checked;
-  if (DATA) redraw(false);
-});
-
-// Family checkboxes
-document.querySelectorAll(".family-cb").forEach(cb => {
-  cb.addEventListener("change", () => {
-    highlightFamilies = new Set(
-      [...document.querySelectorAll(".family-cb:checked")].map(c => c.value)
-    );
-    if (DATA) redraw(false);
-  });
-});
-
-// Resize
-window.addEventListener("resize", resize);
-
-// ────────────────────────────────────────────────────────────────────────────
-// Zoom & pan
-// ────────────────────────────────────────────────────────────────────────────
-
-let currentTransform = d3.zoomIdentity;
-
-const zoom = d3.zoom()
-  .scaleExtent([0.5, 15])
-  .on("zoom", e => {
-    currentTransform = e.transform;
-    gMain.attr("transform", e.transform);
-    // Re-run label simulation with updated dot positions if labels are visible
-    if (showLabels && DATA) {
-      drawLabels(dotData(getPoints()));
+  const params = layoutParams[familyName];
+  const {nodes,edges}=layoutTree(tree, familyName);
+  const width=Math.min(1200,window.innerWidth-40);
+  const maxD=Math.max(...nodes.map(n=>n.depth));
+  const maxR=(params.rings[maxD]||params.rings[params.rings.length-1])+70;
+  const height=maxR*2+80;
+  const cx=width/2, cy=height/2+20;
+  const nodeMap={};
+  nodes.forEach(n=>{
+    let r=params.rings[n.depth]||0;
+    // Citrus branch nodes are labels on a line, not ring waypoints.
+    // Clamp their r to stay inside the children's ring so the trunk
+    // doesn't hairpin back to the label ring.
+    if (n.citrusLabel) {
+      const childR = params.rings[n.depth + 1];
+      if (childR) r = Math.min(r, childR - 3);
     }
+    const x=cx+r*Math.cos(n.angle),
+          y=cy+r*Math.sin(n.angle);
+    nodeMap[n.id]={...n,x,y,r};
   });
 
-svg.call(zoom);
+  // Store parent refs
+  edges.forEach(e=>{ if(nodeMap[e.to]) nodeMap[e.to]._parentId=e.from; });
 
-// ────────────────────────────────────────────────────────────────────────────
-// Resizable sidebar
-// ────────────────────────────────────────────────────────────────────────────
+  const NS='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(NS,'svg');
+  svg.setAttribute('width',width);
+  svg.setAttribute('height',height);
+  svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
+  svg.classList.add('tree-svg');
 
-(function() {
-  const handle  = document.getElementById("resize-handle");
-  const sidebar = document.getElementById("sidebar");
-  let dragging  = false;
-  let startX    = 0;
-  let startW    = 0;
+  // Ring guides and handles
+  for(let d=1;d<=maxD;d++){
+    if(!params.rings[d]) continue;
 
-  handle.addEventListener("mousedown", e => {
-    dragging = true;
-    startX   = e.clientX;
-    startW   = sidebar.getBoundingClientRect().width;
-    handle.classList.add("dragging");
-    // Prevent text selection while dragging
-    document.body.style.userSelect = "none";
-    document.body.style.cursor = "col-resize";
+    // Ring guide
+    const c=document.createElementNS(NS,'circle');
+    c.setAttribute('cx',cx);
+    c.setAttribute('cy',cy);
+    c.setAttribute('r',params.rings[d]);
+    c.setAttribute('fill','none');
+    c.setAttribute('stroke','#131110');
+    c.setAttribute('stroke-width','0.5');
+    svg.appendChild(c);
+  }
+
+  // Edges (same as original)
+  edges.forEach(e=>{
+    const from=nodeMap[e.from],to=nodeMap[e.to];
+    if(!from||!to) return;
+    const isDeg=to.degenerate||from.degenerate;
+    // Full opacity so overlapping segments don't look brighter than single ones
+    const lc=e.lineColor||params.neutralEdgeColor, lo=isDeg?0.4:1, lw=isDeg?1.4:2.2;
+    const midR=from.r||0, midX=cx+midR*Math.cos(to.angle), midY=cy+midR*Math.sin(to.angle);
+    // Normalize angle difference to [-π, π] so arcs always take the short way.
+    let _diff = to.angle - from.angle;
+    while (_diff > Math.PI) _diff -= 2*Math.PI;
+    while (_diff < -Math.PI) _diff += 2*Math.PI;
+    if(midR>0&&Math.abs(_diff)>0.005){
+      const x1=cx+midR*Math.cos(from.angle),y1=cy+midR*Math.sin(from.angle);
+      const la=0, sw=_diff>0?1:0;
+      const p=document.createElementNS(NS,'path');
+      p.setAttribute('d',`M ${x1} ${y1} A ${midR} ${midR} 0 ${la} ${sw} ${midX} ${midY}`);
+      p.setAttribute('fill','none');
+      p.setAttribute('stroke',lc);
+      p.setAttribute('stroke-width',lw);
+      p.setAttribute('stroke-opacity',lo);
+      if(isDeg) p.setAttribute('stroke-dasharray','4,6');
+      svg.appendChild(p);
+    }
+    const l=document.createElementNS(NS,'line');
+    l.setAttribute('x1',midX);
+    l.setAttribute('y1',midY);
+    l.setAttribute('x2',to.x);
+    l.setAttribute('y2',to.y);
+    l.setAttribute('stroke',lc);
+    l.setAttribute('stroke-width',lw);
+    l.setAttribute('stroke-opacity',lo);
+    if(isDeg) l.setAttribute('stroke-dasharray','4,6');
+    svg.appendChild(l);
+  });
+
+  // Nodes
+  Object.values(nodeMap).forEach(n=>{
+    if(n.isRoot){
+      const d=document.createElementNS(NS,'circle');
+      d.setAttribute('cx',cx);
+      d.setAttribute('cy',cy);
+      d.setAttribute('r',6);
+      d.setAttribute('fill',familyColor);
+      d.setAttribute('stroke','#0a0a0a');
+      d.setAttribute('stroke-width','2.5');
+      svg.appendChild(d);
+      return;
+    }
+    if(n.isBranch){
+      if(n.noLabel||n.passthrough) return;
+
+      const pR=n._parentId?(nodeMap[n._parentId]?.r||0):0;
+      const labelR=(pR+n.r)/2;
+      // Label mode nudges the label RADIALLY (in/out) along the branch line, not angularly
+      const radialOffset = params.labelPositions[n.id] || 0;
+      const adjustedLabelR = labelR + radialOffset;
+      const lx=cx+adjustedLabelR*Math.cos(n.angle), ly=cy+adjustedLabelR*Math.sin(n.angle);
+      let ad=n.angle*180/Math.PI, rot=ad;
+      if(ad<-90||ad>90) rot+=180;
+      const isDeg=n.degenerate;
+      let col=isDeg?'#7a6e60':'#b0a898';
+      if(n.citrusLabel&&n.lineColor===LEMON) col=LEMON;
+      if(n.citrusLabel&&n.lineColor===LIME) col=LIME;
+      const fs=n.citrusLabel?'7.5':'9';
+
+      const t=document.createElementNS(NS,'text');
+      t.setAttribute('x',lx);
+      t.setAttribute('y',ly);
+      t.setAttribute('font-family',"'JetBrains Mono', monospace");
+      t.setAttribute('font-size',fs);
+      t.setAttribute('font-weight','400');
+      t.setAttribute('letter-spacing','0.1em');
+      t.setAttribute('fill',col);
+      t.setAttribute('stroke','#0a0a0a');
+      t.setAttribute('stroke-width','5');
+      t.setAttribute('stroke-linejoin','round');
+      t.setAttribute('paint-order','stroke');
+      t.setAttribute('dominant-baseline','middle');
+      t.setAttribute('text-anchor','middle');
+      t.setAttribute('transform',`rotate(${rot}, ${lx}, ${ly})`);
+      t.textContent=n.label;
+      svg.appendChild(t);
+      return;
+    }
+
+    // Cocktail nodes
+    const isDeg=n.degenerate, nc=isDeg?'#7a6a5a':getSpiritColor(n.id), dr=7;
+    const g=document.createElementNS(NS,'g');
+    g.style.cursor='pointer';
+    const c=document.createElementNS(NS,'circle');
+    c.setAttribute('cx',n.x);
+    c.setAttribute('cy',n.y);
+    c.setAttribute('r',dr);
+    c.setAttribute('fill',nc);
+    c.setAttribute('stroke','#0a0a0a');
+    c.setAttribute('stroke-width','2');
+    g.appendChild(c);
+    const ld=dr+8, lx=n.x+ld*Math.cos(n.angle), ly=n.y+ld*Math.sin(n.angle);
+    let ad=n.angle*180/Math.PI, an='start';
+    if(ad<-90||ad>90){ad+=180;an='end';}
+    const t=document.createElementNS(NS,'text');
+    t.setAttribute('x',lx);
+    t.setAttribute('y',ly);
+    t.setAttribute('font-family',"'DM Sans', sans-serif");
+    t.setAttribute('font-size','11.5');
+    t.setAttribute('font-weight','400');
+    t.setAttribute('fill',isDeg?'#8a7e70':'#c0b8ac');
+    t.setAttribute('stroke','#0a0a0a');
+    t.setAttribute('stroke-width','3.5');
+    t.setAttribute('stroke-linejoin','round');
+    t.setAttribute('paint-order','stroke');
+    t.setAttribute('dominant-baseline','middle');
+    t.setAttribute('text-anchor',an);
+    t.setAttribute('transform',`rotate(${ad}, ${lx}, ${ly})`);
+    t.textContent=prettyName(n.id);
+    g.appendChild(t);
+    g.addEventListener('mouseenter',e=>{
+      c.setAttribute('r',dr*1.6);
+      t.setAttribute('fill','#f5f0e8');
+      if (!pinnedNodeId) showTooltip(n.id,n.swap,e.clientX,e.clientY);
+    });
+    g.addEventListener('mouseleave',()=>{
+      c.setAttribute('r',dr);
+      t.setAttribute('fill',isDeg?'#8a7e70':'#c0b8ac');
+      if (!pinnedNodeId) document.getElementById('tooltip').classList.remove('visible');
+    });
+    g.addEventListener('mousemove',e=>{ if (!pinnedNodeId) positionTooltip(e.clientX,e.clientY); });
+    g.addEventListener('click',e=>{
+      if (window._cladoPanMoved) return; // a pan/zoom, not a click
+      e.stopPropagation();
+      pinnedNodeId = n.id;
+      showTooltip(n.id, n.swap, e.clientX, e.clientY);
+    });
+    svg.appendChild(g);
+  });
+
+  container.appendChild(svg);
+  setupPanZoom(container, svg);
+}
+
+// Pan/pinch-zoom isolated to the tree container — the tab bar stays fixed.
+function setupPanZoom(container, svg) {
+  const svgW = +svg.getAttribute('width');
+  const svgH = +svg.getAttribute('height');
+  let scale = 1, panX = 0, panY = 0;
+  const MIN = 0.3, MAX = 6;
+
+  function apply() {
+    svg.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+  }
+  function fit() {
+    const rect = container.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    scale = Math.min(rect.width / svgW, rect.height / svgH);
+    panX = (rect.width - svgW * scale) / 2;
+    panY = (rect.height - svgH * scale) / 2;
+    apply();
+  }
+  container._fitView = fit;
+  fit();
+
+  container.addEventListener('wheel', (e) => {
     e.preventDefault();
-  });
+    const rect = container.getBoundingClientRect();
+    const cx = e.clientX - rect.left, cy = e.clientY - rect.top;
+    const factor = Math.exp(-e.deltaY * 0.0015);
+    const ns = Math.max(MIN, Math.min(MAX, scale * factor));
+    panX = cx - (cx - panX) * (ns / scale);
+    panY = cy - (cy - panY) * (ns / scale);
+    scale = ns;
+    apply();
+  }, { passive: false });
 
-  document.addEventListener("mousemove", e => {
-    if (!dragging) return;
-    const delta  = e.clientX - startX;
-    const newW   = Math.min(520, Math.max(180, startW + delta));
-    sidebar.style.width = newW + "px";
-    resize(); // recompute chart scales
-  });
+  let startTouches = null, startScale = 1, startPanX = 0, startPanY = 0;
+  let didMove = false, lastTap = 0;
+  function pt(t) { return { x: t.clientX, y: t.clientY }; }
 
-  document.addEventListener("mouseup", () => {
-    if (!dragging) return;
-    dragging = false;
-    handle.classList.remove("dragging");
-    document.body.style.userSelect = "";
-    document.body.style.cursor = "";
-  });
-})();
+  container.addEventListener('touchstart', (e) => {
+    didMove = false;
+    window._cladoPanMoved = false;
+    startTouches = [...e.touches].map(pt);
+    startScale = scale; startPanX = panX; startPanY = panY;
+  }, { passive: false });
 
-// ────────────────────────────────────────────────────────────────────────────
-// Ingredient Panel
-// ────────────────────────────────────────────────────────────────────────────
-
-// Group display names
-const GROUP_LABELS = {
-  spirit:          "Spirits",
-  vermouth:        "Vermouth & Fortified",
-  amaro:           "Amaro & Aperitivo",
-  herbal_liqueur:  "Herbal Liqueurs",
-  fruit_liqueur:   "Fruit Liqueurs",
-  sweetener:       "Sweeteners & Syrups",
-  citrus:          "Citrus & Juice",
-  bitters:         "Bitters",
-  other:           "Other",
-  sparkling:       "Sparkling",
-  mixer:           "Mixers",
-  _ungrouped:      "Uncategorised",
-};
-
-// Subgroup labels within spirits
-const SUBGROUP_LABELS = {
-  whiskey: "Whiskey",
-  gin:     "Gin",
-  agave:   "Agave",
-  rum:     "Rum",
-  brandy:  "Brandy",
-  vodka:   "Vodka",
-};
-
-// Pretty-print an ingredient name
-function prettyName(s) {
-  return s.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
-}
-
-// Build the flat set of all ingredients used in any recipe
-function getAllRecipeIngredients(recipes) {
-  const used = new Set();
-  for (const recipe of Object.values(recipes)) {
-    for (const c of (recipe.components || [])) {
-      used.add(c.ingredient);
-    }
-    // Garnishes deliberately excluded — they don't block making the drink
-  }
-  return used;
-}
-
-// Update the count badge
-function updateIngredientCount() {
-  const recipes = Object.values(DATA.recipes);
-  const total   = recipes.length;
-  const makeable = recipes.filter(r => isCocktailMakeable(r)).length;
-  const el = document.getElementById("ingredient-count");
-  if (makeable === total) {
-    el.textContent = "All cocktails shown";
-  } else {
-    el.textContent = `${makeable} of ${total} cocktails makeable`;
-  }
-}
-
-function buildIngredientPanel() {
-  const taxonomy = DATA.taxonomy; // we'll load this separately or inline from embeddings
-  const usedIngredients = getAllRecipeIngredients(DATA.recipes);
-
-  // Initialise checkedIngredients to ALL used ingredients (all checked by default)
-  checkedIngredients = new Set(usedIngredients);
-
-  const body = document.getElementById("ingredient-panel-body");
-  body.innerHTML = "";
-
-  // We'll iterate groups in a preferred order
-  const GROUP_ORDER = [
-    "spirit", "vermouth", "amaro", "herbal_liqueur", "fruit_liqueur",
-    "sweetener", "citrus", "bitters", "other", "sparkling", "mixer"
-    // "garnish" is intentionally omitted
-  ];
-
-  // Track which ingredients have been placed into a group
-  const placedIngredients = new Set();
-
-  for (const groupKey of GROUP_ORDER) {
-    const groupDef = DATA.taxonomy[groupKey];
-    if (!groupDef) continue;
-
-    // Collect all leaves in this group
-    const allLeavesInGroup = [];
-    // Check if group has subgroups (depth 2) or is flat (depth 1)
-    const hasSubgroups = Object.values(groupDef).some(v => v !== null && typeof v === "object");
-
-    if (hasSubgroups) {
-      for (const sub of Object.values(groupDef)) {
-        if (sub && typeof sub === "object") {
-          for (const leaf of Object.keys(sub)) allLeavesInGroup.push(leaf);
-        }
-      }
-    } else {
-      allLeavesInGroup.push(...Object.keys(groupDef));
-    }
-
-    // Only show ingredients that are actually used in recipes
-    const usedInGroup = allLeavesInGroup.filter(i => usedIngredients.has(i));
-    if (usedInGroup.length === 0) continue;
-
-    // Mark these as placed
-    usedInGroup.forEach(i => placedIngredients.add(i));
-
-    // ── Group container ────────────────────────────────────────────────
-    const groupDiv = document.createElement("div");
-    groupDiv.className = "ing-group";
-    groupDiv.dataset.group = groupKey;
-
-    // Header row (click to collapse/expand)
-    const header = document.createElement("div");
-    header.className = "ing-group-header";
-    header.innerHTML = `
-      <span class="ing-group-title">
-        <span class="ing-group-chevron">▼</span>
-        ${GROUP_LABELS[groupKey] || prettyName(groupKey)}
-      </span>
-      <span class="ing-group-actions">
-        <button class="ing-group-toggle" data-action="all">all</button>
-        <button class="ing-group-toggle" data-action="none">none</button>
-      </span>`;
-
-    header.querySelector(".ing-group-title").addEventListener("click", () => {
-      groupDiv.classList.toggle("collapsed");
-    });
-
-    // "all" / "none" buttons
-    header.querySelector("[data-action='all']").addEventListener("click", e => {
-      e.stopPropagation();
-      groupDiv.querySelectorAll(".ing-item input[type='checkbox']").forEach(cb => {
-        cb.checked = true;
-        checkedIngredients.add(cb.value);
-      });
-      onIngredientChange();
-    });
-    header.querySelector("[data-action='none']").addEventListener("click", e => {
-      e.stopPropagation();
-      groupDiv.querySelectorAll(".ing-item input[type='checkbox']").forEach(cb => {
-        cb.checked = false;
-        checkedIngredients.delete(cb.value);
-      });
-      onIngredientChange();
-    });
-
-    groupDiv.appendChild(header);
-
-    // Items container
-    const itemsDiv = document.createElement("div");
-    itemsDiv.className = "ing-group-items";
-
-    if (hasSubgroups) {
-      // Render with subgroup dividers
-      for (const [subKey, subDef] of Object.entries(groupDef)) {
-        if (!subDef || typeof subDef !== "object") continue;
-        const subLeaves = Object.keys(subDef).filter(i => usedIngredients.has(i));
-        if (subLeaves.length === 0) continue;
-
-        const subLabel = document.createElement("div");
-        subLabel.className = "ing-subgroup-label";
-        subLabel.textContent = SUBGROUP_LABELS[subKey] || prettyName(subKey);
-        itemsDiv.appendChild(subLabel);
-
-        for (const ing of subLeaves) {
-          itemsDiv.appendChild(makeIngredientItem(ing));
-        }
-      }
-    } else {
-      for (const ing of usedInGroup) {
-        itemsDiv.appendChild(makeIngredientItem(ing));
+  container.addEventListener('touchmove', (e) => {
+    if (!startTouches) return;
+    const rect = container.getBoundingClientRect();
+    if (e.touches.length === 2 && startTouches.length >= 2) {
+      e.preventDefault();
+      didMove = true; window._cladoPanMoved = true;
+      const d1 = Math.hypot(startTouches[1].x - startTouches[0].x, startTouches[1].y - startTouches[0].y);
+      const d2 = Math.hypot(e.touches[1].clientX - e.touches[0].clientX, e.touches[1].clientY - e.touches[0].clientY);
+      const factor = d2 / d1;
+      const ns = Math.max(MIN, Math.min(MAX, startScale * factor));
+      const sx = (startTouches[0].x + startTouches[1].x) / 2 - rect.left;
+      const sy = (startTouches[0].y + startTouches[1].y) / 2 - rect.top;
+      const nx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left;
+      const ny = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top;
+      panX = nx - (sx - startPanX) * (ns / startScale);
+      panY = ny - (sy - startPanY) * (ns / startScale);
+      scale = ns;
+      apply();
+    } else if (e.touches.length === 1 && startTouches.length === 1) {
+      const dx = e.touches[0].clientX - startTouches[0].x;
+      const dy = e.touches[0].clientY - startTouches[0].y;
+      if (Math.hypot(dx, dy) > 6) {
+        didMove = true; window._cladoPanMoved = true;
+        e.preventDefault();
+        panX = startPanX + dx; panY = startPanY + dy;
+        apply();
       }
     }
+  }, { passive: false });
 
-    groupDiv.appendChild(itemsDiv);
-    body.appendChild(groupDiv);
-  }
-
-  // ── Fallback: any recipe ingredient not found in taxonomy ───────────────
-  const ungrouped = [...usedIngredients].filter(i => !placedIngredients.has(i)).sort();
-  if (ungrouped.length > 0) {
-    const groupDiv = document.createElement("div");
-    groupDiv.className = "ing-group";
-    groupDiv.dataset.group = "_ungrouped";
-
-    const header = document.createElement("div");
-    header.className = "ing-group-header";
-    header.innerHTML = `
-      <span class="ing-group-title">
-        <span class="ing-group-chevron">▼</span>
-        ${GROUP_LABELS._ungrouped}
-      </span>
-      <span class="ing-group-actions">
-        <button class="ing-group-toggle" data-action="all">all</button>
-        <button class="ing-group-toggle" data-action="none">none</button>
-      </span>`;
-
-    header.querySelector(".ing-group-title").addEventListener("click", () => {
-      groupDiv.classList.toggle("collapsed");
-    });
-    header.querySelector("[data-action='all']").addEventListener("click", e => {
-      e.stopPropagation();
-      groupDiv.querySelectorAll(".ing-item input[type='checkbox']").forEach(cb => {
-        cb.checked = true; checkedIngredients.add(cb.value);
-      });
-      onIngredientChange();
-    });
-    header.querySelector("[data-action='none']").addEventListener("click", e => {
-      e.stopPropagation();
-      groupDiv.querySelectorAll(".ing-item input[type='checkbox']").forEach(cb => {
-        cb.checked = false; checkedIngredients.delete(cb.value);
-      });
-      onIngredientChange();
-    });
-
-    groupDiv.appendChild(header);
-    const itemsDiv = document.createElement("div");
-    itemsDiv.className = "ing-group-items";
-    for (const ing of ungrouped) itemsDiv.appendChild(makeIngredientItem(ing));
-    groupDiv.appendChild(itemsDiv);
-    body.appendChild(groupDiv);
-  }
-}
-
-function makeIngredientItem(ing) {
-  const label = document.createElement("label");
-  label.className = "ing-item";
-  label.title = ing.replace(/_/g, " ");
-
-  const cb = document.createElement("input");
-  cb.type    = "checkbox";
-  cb.value   = ing;
-  cb.checked = true; // all checked by default
-
-  cb.addEventListener("change", () => {
-    if (cb.checked) {
-      checkedIngredients.add(ing);
-    } else {
-      checkedIngredients.delete(ing);
-    }
-    onIngredientChange();
-  });
-
-  const span = document.createElement("span");
-  span.textContent = prettyName(ing);
-
-  label.appendChild(cb);
-  label.appendChild(span);
-  return label;
-}
-
-function onIngredientChange() {
-  updateIngredientCount();
-  if (DATA) redraw(false);
-}
-
-// ────────────────────────────────────────────────────────────────────────────
-// Right resize handle
-// ────────────────────────────────────────────────────────────────────────────
-
-(function() {
-  const handle = document.getElementById("right-resize-handle");
-  const panel  = document.getElementById("ingredient-panel");
-  let dragging = false;
-  let startX   = 0;
-  let startW   = 0;
-
-  handle.addEventListener("mousedown", e => {
-    dragging = true;
-    startX   = e.clientX;
-    startW   = panel.getBoundingClientRect().width;
-    handle.classList.add("dragging");
-    document.body.style.userSelect = "none";
-    document.body.style.cursor = "col-resize";
-    e.preventDefault();
-  });
-
-  document.addEventListener("mousemove", e => {
-    if (!dragging) return;
-    // Dragging left increases panel width (panel is on the right)
-    const delta = startX - e.clientX;
-    const newW  = Math.min(400, Math.max(160, startW + delta));
-    panel.style.width = newW + "px";
-    resize();
-  });
-
-  document.addEventListener("mouseup", () => {
-    if (!dragging) return;
-    dragging = false;
-    handle.classList.remove("dragging");
-    document.body.style.userSelect = "";
-    document.body.style.cursor = "";
-  });
-})();
-
-// ────────────────────────────────────────────────────────────────────────────
-// Tab switching setup
-// ────────────────────────────────────────────────────────────────────────────
-
-function initializeTabSwitching() {
-  // Tab switching
-  document.querySelectorAll('.bar-tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-      const tabName = tab.dataset.tab;
-
-      // Update active tab
-      document.querySelectorAll('.bar-tab').forEach(t => t.classList.remove('active'));
-      tab.classList.add('active');
-
-      // Show/hide panels
-      const bottlesPanel = document.getElementById('ingredient-panel-body');
-      const cocktailsPanel = document.getElementById('cocktails-panel-body');
-
-      if (tabName === 'bottles') {
-        bottlesPanel.style.display = 'block';
-        cocktailsPanel.style.display = 'none';
-      } else {
-        bottlesPanel.style.display = 'none';
-        cocktailsPanel.style.display = 'block';
-        updateStarredCocktailsList();
+  container.addEventListener('touchend', (e) => {
+    if (e.touches.length === 0) {
+      // Double-tap reset (only if not a drag)
+      if (!didMove && e.changedTouches.length === 1) {
+        const now = Date.now();
+        if (now - lastTap < 320) fit();
+        lastTap = now;
       }
-    });
-  });
-
-  // Show only starred cocktails toggle
-  document.getElementById('show-only-starred').addEventListener('change', (e) => {
-    showOnlyStarred = e.target.checked;
-    redraw(false);
+      startTouches = null;
+    }
   });
 }
 
-// ────────────────────────────────────────────────────────────────────────────
-// Fetch & init
-// ────────────────────────────────────────────────────────────────────────────
-
-d3.json("../data/embeddings.json").then(data => {
-  DATA = data;
-  document.getElementById("loading").style.display = "none";
-
-  // Load starred cocktails from localStorage
-  loadStarredCocktails();
-
-  // We also need the taxonomy to build the ingredient panel
-  return d3.json("../data/taxonomy.json").then(taxonomy => {
-    DATA.taxonomy = taxonomy;
-    resize();
-    updateExplanation();
-    updateLegend();
-    buildIngredientPanel();
-    updateIngredientCount();
-    updateStarredCocktailsList();  // Initialize the starred cocktails list
-    initializeTabSwitching();  // Initialize tab switching after DOM is ready
-
-    // ──────────────────────────────────────────────────────────────────────
-    // Initialize explanation panel toggle
-    // ──────────────────────────────────────────────────────────────────────
-    document.getElementById("explanation-toggle").addEventListener("click", () => {
-      const panel = document.getElementById("explanation-panel");
-      const toggle = document.getElementById("explanation-toggle");
-      const isVisible = panel.classList.contains("visible");
-
-      if (isVisible) {
-        panel.classList.remove("visible");
-        toggle.innerHTML = '<span>What\'s this?</span>';
-      } else {
-        panel.classList.add("visible");
-        toggle.innerHTML = '<span>Hide</span>';
-      }
-
-      // Save preference
-      localStorage.setItem('explanationPanelHidden', isVisible ? 'true' : 'false');
-    });
-
-    // Initialize explanation panel state
-    const explanationHidden = localStorage.getItem('explanationPanelHidden');
-    if (explanationHidden !== 'true') {
-      // Show by default unless explicitly hidden
-      document.getElementById("explanation-panel").classList.add("visible");
-      document.getElementById("explanation-toggle").innerHTML = '<span>Hide</span>';
-    }
-
-    // Show bottom panel by default on desktop
-    if (window.innerWidth > 768) {
-      document.getElementById("bottom-panel").classList.remove("collapsed");
-    }
-  });
-}).catch(err => {
-  document.getElementById("loading").textContent = `Failed to load embeddings.json: ${err.message}`;
-  console.error(err);
+// Click anywhere outside a cocktail → unpin. Cocktail clicks stopPropagation.
+document.addEventListener('click', () => {
+  if (!pinnedNodeId) return;
+  pinnedNodeId = null;
+  document.getElementById('tooltip').classList.remove('visible');
 });
+
+// Tooltip functions
+function showTooltip(key,swap,mx,my) {
+  const r=recipes[key];
+  if(!r) return;
+  const tt=document.getElementById('tooltip');
+  document.getElementById('tt-name').textContent=prettyName(key);
+  document.getElementById('tt-swap').textContent=swap||'';
+  document.getElementById('tt-method').textContent=`${r.method} · ${r.served.replace('_',' ')}`;
+  const comp=document.getElementById('tt-components');
+  comp.innerHTML='';
+  r.components.forEach(c=>{
+    const d=document.createElement('div');
+    d.className='tt-comp';
+    d.innerHTML=`<span class="tt-role">${c.role}</span><span class="tt-ingredient">${prettyIngredient(c.ingredient)}</span><span class="tt-ml">${c.ml?c.ml+' ml':'dash'}</span>`;
+    comp.appendChild(d);
+  });
+  positionTooltip(mx,my);
+  tt.classList.add('visible');
+}
+
+function positionTooltip(mx,my) {
+  const tt=document.getElementById('tooltip');
+  let x=mx+18,y=my-8;
+  if(x+310>window.innerWidth)x=mx-320;
+  if(y+200>window.innerHeight)y=my-200;
+  if(y<8)y=8;
+  tt.style.left=x+'px';
+  tt.style.top=y+'px';
+}
+
+function buildLegend() {
+  const el=document.getElementById('legend');
+  // Spirit dot categories
+  [['gin','Gin'],['rye_whiskey','Whiskey'],['tequila_blanco','Agave'],['white_rum','Other']].forEach(([s,l])=>{
+    const c=spiritColors[s];
+    if(!c)return;
+    const d=document.createElement('div');
+    d.className='legend-item';
+    d.innerHTML=`<div class="legend-dot" style="background:${c}"></div>${l}`;
+    el.appendChild(d);
+  });
+  // Citrus line colors
+  [[LEMON,'Lemon'],[LIME,'Lime']].forEach(([c,l])=>{
+    const d=document.createElement('div');
+    d.className='legend-item';
+    d.innerHTML=`<div class="legend-line" style="background:${c}"></div>${l}`;
+    el.appendChild(d);
+  });
+}
+
+// Tab switching: render lazily so the inactive tab doesn't layout until shown
+const renderedTabs = { sour: false, stirred: false };
+function ensureRendered(name) {
+  if (renderedTabs[name]) return;
+  if (name === 'sour')  renderCladogram('sour-tree',  sourTree,  '#7aaa6e', 'sour');
+  else                  renderCladogram('stirred-tree', stirredTree, '#c4956a', 'stirred');
+  renderedTabs[name] = true;
+}
+function activateTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('.family-section').forEach(s => s.classList.toggle('active', s.dataset.family === name));
+  ensureRendered(name);
+  // The just-activated container wasn't laid out when first rendered; refit now.
+  const sel = name === 'sour' ? '#sour-tree' : '#stirred-tree';
+  const c = document.querySelector(sel);
+  if (c && c._fitView) requestAnimationFrame(() => c._fitView());
+}
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => activateTab(btn.dataset.tab));
+});
+// Re-render on resize so the SVG refits the viewport
+let _resizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(_resizeTimer);
+  _resizeTimer = setTimeout(() => {
+    renderedTabs.sour = renderedTabs.stirred = false;
+    const active = document.querySelector('.tab-btn.active')?.dataset.tab || 'sour';
+    ensureRendered(active);
+  }, 150);
+});
+
+// Initial render
+activateTab('sour');
+buildLegend();
 </script>
 </body>
 </html>
