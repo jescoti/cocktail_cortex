@@ -20,3 +20,10 @@ coverage/
 
 # Logs
 *.log
+
+# Local Claude state
+.claude/
+
+# Admin scratch / Fly volume local copies
+temp_palette.json
+data/palette.json
