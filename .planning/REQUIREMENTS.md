@@ -10,7 +10,8 @@
 
 ### Shared Assets (ASSET)
 
-- [ ] **ASSET-01**: Shared drink data module at `public/assets/cocktails.js` exposes `TREE`, `RECIPES`, `orderedIds(family)`, `meta(id)`, `familyOf(id)` — Paloma removed from tree
+- [x] **ASSET-01
+**: Shared drink data module at `public/assets/cocktails.js` exposes `TREE`, `RECIPES`, `orderedIds(family)`, `meta(id)`, `familyOf(id)` — Paloma removed from tree
 - [x] **ASSET-02
 **: Shared palette module at `public/assets/palette.js` exposes buckets, defaults, loader (with localStorage override), and pie-icon helpers (bitters, cherry, mint, twist, egg, sparkling)
 - [ ] **ASSET-03**: Shared pie geometry module at `public/assets/pie.js` exposes `wedgesFor()` and an SVG pie renderer
@@ -34,7 +35,8 @@
 - [ ] **FAMILY-02**: Favorited leaves render a star ring (`fruit_liqueur` yellow); view re-renders on `visibilitychange` and `storage` events
 - [ ] **FAMILY-03**: Bottom nav: left "RECIPES" button jumps to `recipe.html` (resumes last-viewed), center ★ chip opens a Favorites bottom sheet
 - [ ] **FAMILY-04**: Favorites bottom sheet lists favorited drinks; tap a row → recipe; "Clear all" with confirmation
-- [ ] **FAMILY-05**: Paloma removed from `sourTree` data
+- [x] **FAMILY-05
+**: Paloma removed from `sourTree` data
 
 ### Cleanup & Deploy (SHIP)
 
