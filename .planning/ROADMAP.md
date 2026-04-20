@@ -43,6 +43,13 @@ Phases 2 and 3 can run in parallel after Phase 1 lands.
 3. Paloma is absent from the cladogram rendered on `/`
 4. Favorites API round-trips through localStorage across tabs via `storage` event
 
+**Plans:** 4 plans
+
+- [ ] 01-01-cocktails-module-PLAN.md — Merge tree + DRINKS into `public/assets/cocktails.js`; remove Paloma from both TREE.sour and inline sourTree in public/index.html (ASSET-01, FAMILY-05) — Wave 1
+- [ ] 01-02-palette-module-PLAN.md — Port BUCKETS/ING/COLOR/loader/icon helpers into `public/assets/palette.js` (ASSET-02) — Wave 1
+- [ ] 01-03-pie-module-PLAN.md — Port `wedgesFor` + `renderPie` (no event wiring) into `public/assets/pie.js`, importing COLOR/ING from palette.js (ASSET-03) — Wave 2 (depends on 01-02)
+- [ ] 01-04-favorites-module-PLAN.md — `localStorage['cocktail-favorites-v1']` API with cross-tab (storage event) + same-tab (CustomEvent) dispatch (ASSET-04) — Wave 1
+
 ---
 
 ### Phase 2: Recipe View
