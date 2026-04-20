@@ -287,6 +287,23 @@
   .ring-handle.active {
     opacity: 0.5;
   }
+
+  /* Pinned-tooltip "See recipe" button (leaf nodes only).
+     Tooltip itself is pointer-events: none for hover-follow; this button
+     re-enables pointer events on the anchor. Base styles live in CSS (not inline)
+     so :hover works without being defeated by inline style attributes. */
+  .tt-recipe-btn {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 6px 10px;
+    border-radius: 4px;
+    background: #2a2a3a;
+    color: #fff;
+    text-decoration: none;
+    font-size: 12px;
+    pointer-events: auto;
+  }
+  .tt-recipe-btn:hover { background: #3a3a4f; }
 </style>
 </head>
 <body>
@@ -962,6 +979,22 @@ window.addEventListener('resize', () => {
 // Initial render
 activateTab('sour');
 buildLegend();
+</script>
+
+<script type="module">
+  import { getFavorites, isFavorite, toggleFavorite, clearFavorites, onChange, STORAGE_KEY as FAV_KEY } from './assets/favorites.js';
+  import { orderedIds, familyOf, RECIPES } from './assets/cocktails.js';
+
+  // Expose on window so the existing classic-script code can call into the module.
+  // Module scripts are deferred; classic script above runs first. Consumers must
+  // either wait on 'fam-view-ready' or (more commonly) access window.__famView
+  // lazily at user-interaction time — long after page load, the module is ready.
+  window.__famView = {
+    getFavorites, isFavorite, toggleFavorite, clearFavorites, onChange, FAV_KEY,
+    orderedIds, familyOf, RECIPES,
+  };
+
+  window.dispatchEvent(new CustomEvent('fam-view-ready'));
 </script>
 </body>
 </html>
