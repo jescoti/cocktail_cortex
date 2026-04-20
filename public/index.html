@@ -418,6 +418,18 @@ function getSpiritColor(key) {
   return b.length ? (spiritColors[b[0].ingredient] || spiritColors._default) : spiritColors._default;
 }
 
+// Favorite-ring color resolution. Delegates to getSpiritColor (the same function
+// that fills the leaf circle) so ring stroke and leaf fill always match. One
+// pre-check for `fruit_liqueur` for future data (currently no recipes use it).
+function favRingColor(id) {
+  const r = recipes[id];
+  if (r) {
+    const base = (r.components || []).find(c => c.role === 'base');
+    if (base && base.ingredient === 'fruit_liqueur') return '#d4c45a';
+  }
+  return getSpiritColor(id);
+}
+
 function prettyName(key) {
   const o = {'bees_knees':"Bee's Knees",'corpse_reviver_2':'Corpse Reviver #2','tommys_margarita':"Tommy's Margarita",'fifty_fifty_martini':'50/50 Martini','vieux_carre':'Vieux Carré','naked_and_famous':'Naked & Famous','champs_elysees':'Champs-Élysées','oaxaca_old_fashioned':'Oaxaca Old Fashioned','mezcal_negroni':'Mezcal Negroni'};
   return o[key] || key.split('_').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');
@@ -758,6 +770,22 @@ function renderCladogram(containerId, tree, familyColor, familyName) {
     c.setAttribute('stroke','#0a0a0a');
     c.setAttribute('stroke-width','2');
     g.appendChild(c);
+    // Favorite-ring: drawn for every leaf, toggled via opacity so a single
+    // querySelectorAll can update rings without removing/re-appending nodes.
+    // Stroke color delegates through favRingColor → getSpiritColor (same source
+    // as the leaf's fill `nc`) so ring and leaf always match.
+    // Serialized form: <circle class="fav-ring" data-id="..." .../>
+    const favRing = document.createElementNS(NS,'circle');
+    favRing.setAttribute('class','fav-ring');
+    favRing.setAttribute('data-id', n.id);
+    favRing.setAttribute('cx', n.x);
+    favRing.setAttribute('cy', n.y);
+    favRing.setAttribute('r', dr + 4);
+    favRing.setAttribute('fill','none');
+    favRing.setAttribute('stroke', favRingColor(n.id));
+    favRing.setAttribute('stroke-width','2');
+    favRing.setAttribute('opacity', (window.__famView && window.__famView.isFavorite && window.__famView.isFavorite(n.id)) ? '1' : '0');
+    g.appendChild(favRing);
     const ld=dr+8, lx=n.x+ld*Math.cos(n.angle), ly=n.y+ld*Math.sin(n.angle);
     let ad=n.angle*180/Math.PI, an='start';
     if(ad<-90||ad>90){ad+=180;an='end';}
