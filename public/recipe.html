@@ -75,6 +75,7 @@
     -webkit-tap-highlight-color: transparent;
   }
   .fav-btn:hover, .fav-btn.active { color: #e6d670; }
+  .fav-btn[data-favorite="true"] { color: #FFE347; }
 
   /* ============ tab bar (visual only in this plan) ============ */
   .tab-bar {
@@ -317,41 +318,119 @@
     import { renderPie }                             from './assets/pie.js';
     import { isFavorite, toggleFavorite, onChange }  from './assets/favorites.js';
 
-    // Minimal shell-proof render: hardcoded to 'negroni' — plan 02-02 replaces
-    // this with URL-param routing, favorite wiring, tab state, prev/next.
-    const drink = RECIPES.negroni;
-    document.getElementById('recipe-title').textContent  = drink.name;
-    document.getElementById('recipe-family').textContent = drink.family.toUpperCase();
-    document.getElementById('recipe-pie').appendChild(renderPie(drink));
+    // ============ module-scope constants / state ============
+    const LAST_VIEWED_KEY = 'cocktail-recipe-last-viewed-v1';
+    const ROLE_RENAME = {
+      'Sour':      'CITRUS',
+      'Sweetener': 'SWEET',
+    };
+    function renameRole(role) {
+      if (!role) return '';
+      return (ROLE_RENAME[role] || role).toUpperCase();
+    }
 
-    // Icon row (externals + garnish)
-    const iconRow = document.getElementById('recipe-icons');
-    for (const ext of drink.externals) iconRow.appendChild(externalIcon(ext.ing));
-    for (const g   of drink.garnish)   iconRow.appendChild(garnishIcon(g));
+    let currentId = null;
 
-    // Recipe-card grid — render role labels VERBATIM from data (nomenclature
-    // rewrite Sour→Citrus, Sweetener→Sweet belongs to plan 02-02).
-    const card = document.getElementById('recipe-card');
-    const addRow = (role, name, amt, extra = '') => {
+    // DOM refs (stable across renders)
+    const titleEl   = document.getElementById('recipe-title');
+    const familyEl  = document.getElementById('recipe-family');
+    const pieEl     = document.getElementById('recipe-pie');
+    const slotLabelsEl = document.getElementById('slot-labels');
+    const iconRow   = document.getElementById('recipe-icons');
+    const card      = document.getElementById('recipe-card');
+    const methodEl  = document.getElementById('recipe-method');
+    const swapEl    = document.getElementById('recipe-swap');
+    const favBtn    = document.getElementById('fav-btn');
+
+    // ============ resolveDrinkId: URL > last-viewed > gin_sour ============
+    function resolveDrinkId() {
+      const params = new URLSearchParams(location.search);
+      const idParam = params.get('id');
+      if (idParam && RECIPES[idParam]) return idParam;
+      try {
+        const last = localStorage.getItem(LAST_VIEWED_KEY);
+        if (last && RECIPES[last]) return last;
+      } catch (_) {}
+      return orderedIds('sour')[0]; // gin_sour
+    }
+
+    // ============ renderDrink: single entry point ============
+    function addRow(role, name, amt, extra = '') {
       const r = document.createElement('div'); r.className = 'rc-role '  + extra; r.textContent = role; card.appendChild(r);
       const n = document.createElement('div'); n.className = 'rc-name '  + extra; n.textContent = name; card.appendChild(n);
       const a = document.createElement('div'); a.className = 'rc-amt '   + extra; a.textContent = amt;  card.appendChild(a);
-    };
-    const s = drink.slots;
-    if (s.bl) addRow((s.bl.role || 'Base').toUpperCase(),     ING[s.bl.ing]?.label || s.bl.ing, s.bl.ml + ' ml');
-    if (s.br) addRow((s.br.role || 'Sub-base').toUpperCase(), ING[s.br.ing]?.label || s.br.ing, s.br.ml + ' ml');
-    if (s.tl) addRow((s.tl.role || 'Sour').toUpperCase(),     ING[s.tl.ing]?.label || s.tl.ing, s.tl.ml + ' ml');
-    if (s.tr) {
-      const items = Array.isArray(s.tr) ? s.tr : [s.tr];
-      for (const it of items) addRow((it.role || 'Sweetener').toUpperCase(), ING[it.ing]?.label || it.ing, it.ml + ' ml');
     }
-    for (const ext of drink.externals) addRow((ext.role || 'Seasoning').toUpperCase(), ING[ext.ing]?.label || ext.ing, ext.note || 'dash', 'rc-extra');
-    for (const g   of drink.garnish)   addRow('GARNISH', g.label || g.type, '', 'rc-garnish');
 
-    // Method + swap note (swap comes from meta(id).swap, NOT drink.note)
-    document.getElementById('recipe-method').textContent = drink.method || '';
-    const m = meta(drink.id);
-    document.getElementById('recipe-swap').textContent = m?.swap ? ('swap: ' + m.swap) : '';
+    function renderDrink(id) {
+      const drink = RECIPES[id];
+      if (!drink) {
+        console.warn('renderDrink: unknown id', id);
+        return;
+      }
+      currentId = id;
+
+      titleEl.textContent  = drink.name;
+      familyEl.textContent = drink.family.toUpperCase();
+
+      // Pie: remove existing SVGs (keep #slot-labels), then append new SVG behind overlay.
+      pieEl.querySelectorAll('svg').forEach(el => el.remove());
+      pieEl.appendChild(renderPie(drink));
+      // Keep slot-labels as last child so it paints above the SVG.
+      pieEl.appendChild(slotLabelsEl);
+
+      // Icon row
+      iconRow.innerHTML = '';
+      for (const ext of drink.externals) iconRow.appendChild(externalIcon(ext.ing));
+      for (const g   of drink.garnish)   iconRow.appendChild(garnishIcon(g));
+
+      // Recipe card grid (with render-layer nomenclature rewrite)
+      card.innerHTML = '';
+      const s = drink.slots;
+      if (s.bl) addRow(renameRole(s.bl.role || 'Base'),     ING[s.bl.ing]?.label || s.bl.ing, s.bl.ml + ' ml');
+      if (s.br) addRow(renameRole(s.br.role || 'Sub-base'), ING[s.br.ing]?.label || s.br.ing, s.br.ml + ' ml');
+      if (s.tl) addRow(renameRole(s.tl.role || 'Sour'),     ING[s.tl.ing]?.label || s.tl.ing, s.tl.ml + ' ml');
+      if (s.tr) {
+        const items = Array.isArray(s.tr) ? s.tr : [s.tr];
+        for (const it of items) addRow(renameRole(it.role || 'Sweetener'), ING[it.ing]?.label || it.ing, it.ml + ' ml');
+      }
+      for (const ext of drink.externals) addRow(renameRole(ext.role || 'Seasoning'), ING[ext.ing]?.label || ext.ing, ext.note || 'dash', 'rc-extra');
+      for (const g   of drink.garnish)   addRow('GARNISH', g.label || g.type, '', 'rc-garnish');
+
+      // Method + swap
+      methodEl.textContent = drink.method || '';
+      const m = meta(id);
+      swapEl.textContent = m?.swap ? ('swap: ' + m.swap) : '';
+
+      // Favorite icon state
+      const fav = isFavorite(id);
+      favBtn.textContent = fav ? '★' : '☆';
+      favBtn.dataset.favorite = String(fav);
+
+      // Active tab
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.family === drink.family);
+      });
+
+      // Persist last-viewed
+      try { localStorage.setItem(LAST_VIEWED_KEY, id); } catch (_) {}
+    }
+
+    // ============ Favorite button wiring ============
+    favBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (!currentId) return;
+      toggleFavorite(currentId);
+      favBtn.textContent = isFavorite(currentId) ? '★' : '☆';
+      favBtn.dataset.favorite = String(isFavorite(currentId));
+    });
+    onChange(() => {
+      if (!currentId) return;
+      favBtn.textContent = isFavorite(currentId) ? '★' : '☆';
+      favBtn.dataset.favorite = String(isFavorite(currentId));
+    });
+
+    // ============ Boot ============
+    renderDrink(resolveDrinkId());
   </script>
 </body>
 </html>
