@@ -100,3 +100,11 @@ Phases 2 and 3 can run in parallel after Phase 1 lands.
 **Goal:** Pass the Plan §10 test matrix and get the site live on DreamHost (while keeping the Fly palette editor working).
 
 **Requirements:** SHIP-01, SHIP-02, SHIP-03, SHIP-04, SHIP-05, SHIP-06, SHIP-07
+
+**Plans:** 5 plans
+
+- [ ] 04-01-server-paths-manifest-PLAN.md — server.js root redirect + recipe.html asset path normalization + manifest/favicon verify (SHIP-01, SHIP-02) — Wave 1
+- [ ] 04-02-a11y-map-unlink-PLAN.md — index.html color bumps (.site-footer, .tt-ml) + strip /map/ UI anchors + verify luminance picker in recipe.html (SHIP-03, SHIP-07) — Wave 1
+- [ ] 04-03-qa-test-matrix-PLAN.md — Execute Plan §10 test matrix on real devices + DevTools; log pass/fail per row (SHIP-04) — Wave 2 (depends on 01, 02)
+- [ ] 04-04-deploy-fly-staging-PLAN.md — fly deploy + Fly smoke test (redirect, palette editor, /api/palette) (SHIP-05) — Wave 3 (depends on 03)
+- [ ] 04-05-deploy-dreamhost-prod-PLAN.md — ./deploy.sh to DreamHost + 644 perms + live smoke + /map URL-reachable check (SHIP-06, SHIP-07) — Wave 4 (depends on 04)
