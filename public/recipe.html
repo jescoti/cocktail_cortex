@@ -28,12 +28,13 @@
   }
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { overscroll-behavior: none; }
+  html, body { overscroll-behavior: none; overflow-x: hidden; }
   body {
     background: var(--bg);
     color: var(--ink);
     font-family: var(--sans);
     min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     flex-direction: column;
     touch-action: manipulation;
@@ -131,9 +132,10 @@
   /* ============ pie ============ */
   .pie-wrap {
     position: relative;
-    width: 220px; height: 220px;
-    margin: 0 auto;
+    width: 100%;
+    aspect-ratio: 1 / 1;
     max-width: 260px;
+    margin: 0 auto;
     padding: 0;
   }
   .pie-wrap svg { display: block; width: 100%; height: 100%; overflow: visible; }
