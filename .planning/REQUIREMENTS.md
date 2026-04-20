@@ -13,7 +13,8 @@
 - [ ] **ASSET-01**: Shared drink data module at `public/assets/cocktails.js` exposes `TREE`, `RECIPES`, `orderedIds(family)`, `meta(id)`, `familyOf(id)` — Paloma removed from tree
 - [ ] **ASSET-02**: Shared palette module at `public/assets/palette.js` exposes buckets, defaults, loader (with localStorage override), and pie-icon helpers (bitters, cherry, mint, twist, egg, sparkling)
 - [ ] **ASSET-03**: Shared pie geometry module at `public/assets/pie.js` exposes `wedgesFor()` and an SVG pie renderer
-- [ ] **ASSET-04**: Shared favorites module at `public/assets/favorites.js` exposes `getFavorites`, `isFavorite`, `toggleFavorite`, `clearFavorites`, `onChange` against `localStorage['cocktail-favorites-v1']`
+- [x] **ASSET-04
+**: Shared favorites module at `public/assets/favorites.js` exposes `getFavorites`, `isFavorite`, `toggleFavorite`, `clearFavorites`, `onChange` against `localStorage['cocktail-favorites-v1']`
 
 ### Recipe View (RECIPE)
 
