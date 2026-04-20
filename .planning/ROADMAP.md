@@ -1,15 +1,14 @@
-# Roadmap — Cocktail Class Ship Milestone
-
-**Milestone:** Ship cladogram + recipe view to cocktail-cartography.com for the cocktail class 2026-04-25/26.
-**Authoritative design:** `viz/ingredient-pie/PLAN-recipe-view-2026-04-19.md`
-**Stretch:** finish execution tonight (2026-04-19).
-**Granularity:** coarse · **Phases:** 4
-
-**Scope trim (2026-04-19):** Admin config page dropped. `viz/ingredient-pie/` on Fly staging continues to serve as the palette editor — saves an entire phase.
-
+---
+title: Cocktail Cartography Roadmap
+version: 0.2
+updated: 2026-04-19
 ---
 
-## Phase Overview
+# Cocktail Cartography Roadmap
+
+Split the "Cocktail Cartography — Phase Roadmap" plan into executable phases. Each phase has a clear goal, requirement IDs, and success criteria. Phases 2 and 3 can run in parallel after Phase 1.
+
+## Phase Map
 
 | # | Phase | Goal | Requirements | Depends on |
 |---|-------|------|--------------|------------|
@@ -22,8 +21,6 @@ Phases 2 and 3 can run in parallel after Phase 1 lands.
 
 ---
 
-## Phase Details
-
 ### Phase 1: Shared Asset Modules
 
 **Goal:** Stand up `public/assets/{cocktails.js, palette.js, pie.js, favorites.js}` and align cladogram tree data to the 46-drink recipe set.
@@ -32,16 +29,15 @@ Phases 2 and 3 can run in parallel after Phase 1 lands.
 
 **Scope:**
 - Extract `sourTree` + `stirredTree` from `public/index.html` into `cocktails.js`; merge with `RECIPES` from `viz/ingredient-pie/recipe-page.html`; drop Paloma
-- Port palette buckets, defaults, loader, and pie-icon helpers into `palette.js`
-- Port `wedgesFor()` and SVG pie renderer into `pie.js`
-- Implement `favorites.js` against `localStorage['cocktail-favorites-v1']` with `onChange` dispatching on both `storage` and in-page events
-- Existing pages continue to work (no UI change yet)
+- Port palette (`BUCKETS`, `ING`, `COLOR`, overrides loader, icon helpers) into `palette.js`
+- Port pie wedge math + SVG renderer into `pie.js` (no event wiring)
+- Create `favorites.js` — single source of truth for `localStorage['cocktail-favorites-v1']`
 
 **Success criteria:**
-1. Each module imports and runs standalone in the browser
-2. `orderedIds('sour')` and `orderedIds('stirred')` return depth-first leaf orders matching the cladogram
-3. Paloma is absent from the cladogram rendered on `/`
-4. Favorites API round-trips through localStorage across tabs via `storage` event
+1. All three view files (index.html, recipe.html, viz/ingredient-pie/recipe-page.html) can import from `public/assets/` with zero duplicated data
+2. Running the existing cladogram on `public/index.html` still works (backwards compatible)
+3. Paloma is removed from both TREE.sour and any inline tree in public/index.html (recipe data already lacks it)
+4. Favorites API supports storage events + same-tab updates via onChange
 
 **Plans:** 4 plans
 
@@ -54,31 +50,22 @@ Phases 2 and 3 can run in parallel after Phase 1 lands.
 
 ### Phase 2: Recipe View
 
-**Goal:** Ship `public/recipe.html` — the single-cocktail portrait view used at the bar.
+**Goal:** Ship the portrait recipe view at `public/recipe.html` as the primary drink-detail surface.
 
 **Requirements:** RECIPE-01, RECIPE-02, RECIPE-03, RECIPE-04, RECIPE-05, RECIPE-06, RECIPE-07, RECIPE-08
 
 **Scope:**
-- Build top chrome (back · tabs · favorite), illustration area, recipe card, bottom nav (prev · family · next)
-- URL params + last-viewed fallback; last-viewed write on every view
-- Prev/next buttons + PointerEvent swipe in depth-first order
-- Slot-label overlay toggle with per-slice luminance-based text color
-- Nomenclature rewrite at render layer (sweetener→sweet, sour→citrus)
-- Yellow brightness bump; Plan §9 spot fixes for text on colored bg
+- Portrait layout: header, pie + swatches, spec sheet, garnish line, favorite toggle, prev/next, palette editor affordance
+- Reads `?id=<id>&family=<fam>` from URL; writes `localStorage['cocktail-recipe-last-viewed-v1']` on every view
+- Imports cocktails.js, palette.js, pie.js, favorites.js
 
 **Success criteria:**
-1. `/recipe.html?id=negroni&family=stirred` renders Negroni's pie, ingredients (ml), method, garnish, and swap note
-2. Swipe left/right and prev/next cycle through the family's drinks in tree order, wrapping at ends
-3. Favorite toggle persists — refreshing the page preserves the star; family view reflects it after nav back
-4. Slot labels appear/disappear on illustration-bg tap and pick readable color per slice
-5. Tab switch lands on first drink of the new family
+1. Recipe page renders the full 46-drink set correctly
+2. Favorite toggle persists via favorites.js
+3. Prev/Next navigates within `orderedIds(family)` cycle
+4. Last-viewed key updated on load
 
-**Plans:** 4 plans
-
-- [ ] 02-01-shell-PLAN.md — Static HTML shell + inline CSS + minimal ESM bootstrap that imports the four shared modules and renders one hardcoded drink (RECIPE-01) — Wave 1
-- [ ] 02-02-routing-render-favorite-PLAN.md — URL-param routing + last-viewed fallback/write + favorite toggle via favorites.js + sour→citrus / sweetener→sweet render-layer rewrite (RECIPE-02, RECIPE-06, RECIPE-07, RECIPE-08) — Wave 2 (depends on 02-01)
-- [ ] 02-03-navigation-PLAN.md — Prev/next buttons + PointerEvent horizontal swipe + tab-switch-to-first-of-family + history.replaceState URL sync (RECIPE-03, RECIPE-04) — Wave 3 (depends on 02-02)
-- [ ] 02-04-slot-labels-polish-PLAN.md — Slot-label overlay on pie tap with per-slice luminance text color, OF-family label set, plan §9 polish close-out (RECIPE-05) — Wave 4 (depends on 02-03)
+**Plans:** (previously planned)
 
 ---
 
@@ -100,6 +87,12 @@ Phases 2 and 3 can run in parallel after Phase 1 lands.
 3. RECIPES button resumes last-viewed; if none, lands on the first drink of the active family
 4. Favorites sheet shows exactly the favorited drinks and "Clear all" requires confirmation
 
+**Plans:** 3 plans
+
+- [ ] 03-01-PLAN.md — Module bootstrap + pinned-tooltip "See recipe →" button (FAMILY-01) — Wave 1
+- [ ] 03-02-PLAN.md — Favorite rings on leaves with visibilitychange + storage + onChange refresh (FAMILY-02) — Wave 2 (depends on 03-01)
+- [ ] 03-03-PLAN.md — Bottom nav (RECIPES resume button) + Favorites bottom sheet with clear-all confirm (FAMILY-03, FAMILY-04) — Wave 3 (depends on 03-02)
+
 ---
 
 ### Phase 4: Cleanup, QA & Deploy
@@ -107,47 +100,3 @@ Phases 2 and 3 can run in parallel after Phase 1 lands.
 **Goal:** Pass the Plan §10 test matrix and get the site live on DreamHost (while keeping the Fly palette editor working).
 
 **Requirements:** SHIP-01, SHIP-02, SHIP-03, SHIP-04, SHIP-05, SHIP-06, SHIP-07
-
-**Scope:**
-- Update `server.js`: root `/` → `/index.html`; keep `/api/palette` so `viz/ingredient-pie/recipe-page.html` still works on Fly
-- Verify root-relative asset paths, favicon, manifest
-- Verify `/map/` still reachable by URL but not linked from UI on either view
-- Plan §9 accessibility/contrast audit
-- Plan §10 test matrix at 375 / 414 / 768 / 1280 on iOS Safari + Android Chrome
-- `fly deploy` to staging; smoke test both the public family/recipe views AND the admin palette editor at `/viz/ingredient-pie/recipe-page.html`
-- `./deploy.sh jessec1000 cocktail-cartography.com` (note: **domain as 2nd arg**, per memory)
-- Verify live: `https://cocktail-cartography.com`; confirm JSON perms 644
-
-**Success criteria:**
-1. `https://cocktail-cartography.com` serves the new family view as homepage with no 404s or 403s
-2. `https://cocktail-cartography.com/recipe.html?id=<any_id>&family=<fam>` renders correctly on iPhone Safari
-3. `https://cocktail-cartography.com/map/` still loads (URL-only, no UI link)
-4. `https://cocktail-cartography.fly.dev/viz/ingredient-pie/recipe-page.html` still loads on Fly and saves via `/api/palette`
-5. Plan §10 test matrix passes on at least one iOS and one Android device
-
----
-
-## Risk Register (tonight-deadline lens)
-
-| Risk | Where it bites | Mitigation |
-|------|----------------|-----------|
-| Swipe/PointerEvent glitches on iOS Safari | Phase 2 | Buttons are the primary control; swipe is enhancement. Surface and ask before cutting. |
-| rsync `--delete` wipes `/map/` | Phase 4 | `/map/` must live inside `public/map/` on DreamHost to survive; verify before deploy. |
-| JSON 403s on DreamHost | Phase 4 | Run `chmod 644 cocktail-cartography.com/data/*.json` post-deploy if any data file 403s. |
-| Shared-assets refactor breaks `viz/ingredient-pie/` on Fly | Phase 1 / 4 | `viz/ingredient-pie/` keeps its inline data; shared assets only feed `public/`. Do not rewire viz. |
-| Late plan revision lands mid-execution | Any | User will land it before deploy; Phase 4 is the revision-absorption point. |
-
----
-
-## Deferred (post-class)
-
-- `public/config.html` admin config on the public site
-- Search / filter on family view
-- Clustering/map view redesign + re-link from UI
-- Cross-device favorites sync
-- Social sharing of favorites
-- Print-optimized recipe view
-
----
-
-*Last updated: 2026-04-19 after scope trim (4 phases, config page deferred)*
