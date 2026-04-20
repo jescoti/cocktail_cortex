@@ -407,24 +407,7 @@ let pinnedNodeId = null;   // tooltip stays open until user clicks elsewhere
 let layoutParams = {
   sour: {
     rings: [0, 102, 207, 193, 250, 341],
-    branchAngles: {
-      "_rum": 0.5207692401039824,
-      "_bourbon": 2.6611053348171034,
-      "_gin_lemon": -2.2856546666128383,
-      "_gin_lime": -1.700293504137243,
-      "_cognac": 1.857740983076892,
-      "_gin": -2.0041773231206177,
-      "_tequila": -1.0368803885989002,
-      "_mezcal": -0.37779712737978044,
-      "sidecar": 1.853418769394148,
-      "champs_elysees": 1.675679250523649,
-      "gin_sour": -2.2888958545393394,
-      "white_lady": -2.1272675622109425,
-      "whiskey_sour": 2.678034304735664,
-      "final_ward": 2.829296927684433,
-      "gold_rush": 8.816674826211345,
-      "paper_plane": 2.996374918901171
-    },
+    branchAngles: {},
     labelPositions: {
       "_rum": 12.035105539340577,
       "_cognac": 11.937207322888469,
@@ -531,7 +514,7 @@ const sourTree = {
     { id:'_tequila', label:'TEQUILA', isBranch:true, children: [
       { id:'_tequila_pass', isBranch:true, tiedToParent:true, label:'LIME', citrusLabel:true, lineColor:LIME, children: [
         { id:'tommys_margarita', swap:'the basic (agave syrup)', children: [
-          { id:'margarita', swap:'agave → Cointreau' },
+          { id:'margarita', swap:'agave → Cointreau', angleNudge: 0.08 },
         ]},
       ]},
     ]},
@@ -616,7 +599,8 @@ function layoutTree(tree, familyName) {
       adjustedAngle = params.branchAngles[id];
     }
 
-    const angle = adjustedAngle !== null ? adjustedAngle : (aStart+aEnd)/2;
+    let angle = adjustedAngle !== null ? adjustedAngle : (aStart+aEnd)/2;
+    if (typeof node.angleNudge === 'number') angle += node.angleNudge;
 
     if(!node.children||!node.children.length) {
       nodes.push({...node,depth,angle,_lineColor:lc});
