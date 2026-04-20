@@ -298,6 +298,71 @@
   .nav-btn[disabled] { opacity: 0.35; cursor: default; }
   .nav-btn:not([disabled]):hover { color: var(--ink); }
 
+  /* ============ iPad tablet layout (Plan 05-04) ============ */
+  @media (min-width: 768px) and (max-width: 1180px) {
+    body {
+      padding-bottom: 24px;           /* reserve space under the floating band */
+    }
+    main#recipe-root {
+      max-width: 680px;               /* up from 520 */
+      padding: 24px 32px 48px;
+    }
+    #recipe-title {
+      font-size: 2.4rem;              /* up from 1.8rem */
+      margin-top: 18px;
+    }
+    #recipe-family {
+      font-size: 12px;                /* up from 11px (per 05-02) */
+      margin-bottom: 18px;
+    }
+    .pie-wrap {
+      max-width: 340px;               /* up from 260px */
+    }
+    .icon-row {
+      gap: 16px;
+      margin: 18px 0;
+    }
+    .recipe-card {
+      column-gap: 12px;               /* slightly looser for readability at larger size */
+      row-gap: 6px;
+      padding-top: 16px;
+      margin-top: 18px;
+    }
+    .rc-role  { font-size: 11px; }
+    .rc-name  { font-size: 15px; }
+    .rc-amt   { font-size: 14px; }
+    .method-row {
+      font-size: 16px;
+      padding-top: 18px;
+    }
+    .tab-btn {
+      font-size: 0.86rem;
+      padding: 16px 40px;
+    }
+
+    /* Floating bottom-nav band — inset from viewport edges */
+    .bottom-nav {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;                   /* "slightly spaced off the bottom" */
+      transform: translateX(-50%);
+      width: calc(100% - 48px);
+      max-width: 620px;
+      border: 1px solid var(--rule);
+      border-top: 1px solid var(--rule);
+      border-radius: 10px;
+      background: rgba(10, 10, 10, 0.92);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+      padding: 10px 14px;
+    }
+    .nav-btn {
+      font-size: 0.78rem;
+      min-height: 48px;
+    }
+  }
+
 </style>
 </head>
 <body>
