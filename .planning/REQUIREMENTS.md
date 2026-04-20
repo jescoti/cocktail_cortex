@@ -71,4 +71,11 @@
 
 ## Traceability
 
-*(Filled in by roadmapper)*
+| Requirement | Phase |
+|---|---|
+| ASSET-01..04 | Phase 1 |
+| FAMILY-05 (Paloma drop) | Phase 1 |
+| RECIPE-01..08 | Phase 2 |
+| FAMILY-01..04 | Phase 3 |
+| CONFIG-01..04 | Phase 4 |
+| SHIP-01..08 | Phase 5 |
