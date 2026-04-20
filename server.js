@@ -37,7 +37,7 @@ app.put('/api/palette', (req, res) => {
 app.use(express.static(path.join(__dirname)));
 
 app.get('/', (req, res) => {
-  res.redirect('/viz/ingredient-pie/recipe-page.html');
+  res.redirect('/index.html');
 });
 
 app.listen(PORT, () => {
