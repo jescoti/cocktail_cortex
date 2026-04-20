@@ -52,11 +52,13 @@
 **: `server.js` root route redirects to `/index.html`; `/api/palette` retained for Fly staging so `viz/ingredient-pie/` keeps working as the admin palette editor
 - [x] **SHIP-02
 **: All asset paths root-relative (`/assets/…`); favicon + manifest validate
-- [ ] **SHIP-03**: Accessibility/contrast audit complete per Plan §9 (body text, ml numeric, footer bumps; per-slice label luminance)
+- [x] **SHIP-03
+**: Accessibility/contrast audit complete per Plan §9 (body text, ml numeric, footer bumps; per-slice label luminance)
 - [ ] **SHIP-04**: Manual test matrix from Plan §10 passes at 375 / 414 / 768 / 1280 widths on iOS Safari and Android Chrome
 - [ ] **SHIP-05**: Deployed to Fly staging and smoke-tested (admin palette editor still works at `/viz/ingredient-pie/recipe-page.html`)
 - [ ] **SHIP-06**: Deployed to DreamHost via `./deploy.sh jessec1000 cocktail-cartography.com`; live site verified; JSON file perms 644
-- [ ] **SHIP-07**: `/map/` remains reachable by URL on DreamHost but has no link from any UI surface
+- [x] **SHIP-07
+**: `/map/` remains reachable by URL on DreamHost but has no link from any UI surface
 
 ---
 
