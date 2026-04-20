@@ -658,7 +658,7 @@ function renderCladogram(containerId, tree, familyColor, familyName) {
 
   const params = layoutParams[familyName];
   const {nodes,edges}=layoutTree(tree, familyName);
-  const width=Math.min(1200,window.innerWidth-40);
+  const width = Math.min(1200, Math.max(window.innerWidth - 40, 600));
   const maxD=Math.max(...nodes.map(n=>n.depth));
   const maxR=(params.rings[maxD]||params.rings[params.rings.length-1])+70;
   const height=maxR*2+80;
