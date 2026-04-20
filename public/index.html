@@ -793,6 +793,7 @@ function renderCladogram(containerId, tree, familyColor, familyName) {
       e.stopPropagation();
       pinnedNodeId = n.id;
       showTooltip(n.id, n.swap, e.clientX, e.clientY);
+      attachRecipeButton(n.id);
     });
     svg.appendChild(g);
   });
@@ -891,6 +892,7 @@ function setupPanZoom(container, svg) {
 // Click anywhere outside a cocktail → unpin. Cocktail clicks stopPropagation.
 document.addEventListener('click', () => {
   if (!pinnedNodeId) return;
+  detachRecipeButton();
   pinnedNodeId = null;
   document.getElementById('tooltip').classList.remove('visible');
 });
@@ -975,6 +977,31 @@ window.addEventListener('resize', () => {
     ensureRendered(active);
   }, 150);
 });
+
+// Pinned-leaf-tooltip "See recipe →" button.
+// Tooltip itself is pointer-events: none; the anchor re-enables pointer events.
+// Family is derived via window.__famView.familyOf(id) — the authoritative source;
+// nodeMap leaf objects do NOT carry a family property.
+function attachRecipeButton(id) {
+  detachRecipeButton(); // idempotent
+  const tt = document.getElementById('tooltip');
+  if (!tt) return;
+  const fam = (window.__famView && window.__famView.familyOf && window.__famView.familyOf(id)) || '';
+  const a = document.createElement('a');
+  a.id = 'tt-recipe-btn';
+  a.className = 'tt-recipe-btn';
+  a.href = `recipe.html?id=${encodeURIComponent(id)}&family=${encodeURIComponent(fam)}`;
+  a.textContent = 'See recipe →';
+  // Stop the document-level outside-click handler from unpinning when the user
+  // clicks the anchor itself (we want the navigation, not an unpin race).
+  a.addEventListener('click', e => e.stopPropagation());
+  tt.appendChild(a);
+}
+
+function detachRecipeButton() {
+  const btn = document.getElementById('tt-recipe-btn');
+  if (btn) btn.remove();
+}
 
 // Initial render
 activateTab('sour');
