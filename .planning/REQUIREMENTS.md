@@ -23,8 +23,10 @@
 
 - [ ] **RECIPE-01**: `public/recipe.html` renders a single cocktail in portrait layout: top chrome (back · tabs · favorite), pie illustration, recipe card (ingredients w/ ml, method, garnish, swap note), bottom nav
 - [ ] **RECIPE-02**: URL params `?id=<drink_id>&family=<sour|stirred>` drive the render; missing params fall back to last-viewed then first-drink-in-sour
-- [ ] **RECIPE-03**: Prev/next buttons AND horizontal swipe (PointerEvent) cycle through drinks in depth-first tree order within the current family
-- [ ] **RECIPE-04**: Tabs (Sour · Stirred) switch families and land on the first drink of the new family
+- [x] **RECIPE-03
+**: Prev/next buttons AND horizontal swipe (PointerEvent) cycle through drinks in depth-first tree order within the current family
+- [x] **RECIPE-04
+**: Tabs (Sour · Stirred) switch families and land on the first drink of the new family
 - [ ] **RECIPE-05**: Tapping the illustration background toggles slot-label overlays (sour → BASE/CITRUS/SWEET/SUB-BASE; stirred → BASE/ANCHOR/ACCENT; OF → BASE/SWEET); labels pick black/white by slice luminance
 - [ ] **RECIPE-06**: Top-right ★ toggles favorite state (via `favorites.js`) and reflects current state
 - [ ] **RECIPE-07**: Last-viewed drink id is persisted to localStorage on every view
