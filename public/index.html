@@ -982,6 +982,11 @@ function ensureRendered(name) {
   if (name === 'sour')  renderCladogram('sour-tree',  sourTree,  '#7aaa6e', 'sour');
   else                  renderCladogram('stirred-tree', stirredTree, '#c4956a', 'stirred');
   renderedTabs[name] = true;
+  // Sync favorite-ring opacities for this tab's freshly-rendered leaves.
+  // Note: ensureRendered short-circuits on repeat calls per tab, so this only
+  // fires on FIRST render per tab. All subsequent updates come from the
+  // visibilitychange / storage / onChange event sources wired below.
+  refreshFavoriteRings();
 }
 function activateTab(name) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
@@ -1029,6 +1034,42 @@ function attachRecipeButton(id) {
 function detachRecipeButton() {
   const btn = document.getElementById('tt-recipe-btn');
   if (btn) btn.remove();
+}
+
+// Favorite-ring refresh: toggle the pre-drawn .fav-ring circles via opacity
+// so we never need to remove/re-append SVG nodes. Uses window.__famView which
+// is populated by the deferred <script type="module"> bootstrap below.
+function refreshFavoriteRings() {
+  const fv = window.__famView;
+  if (!fv) return;
+  const favSet = new Set(fv.getFavorites());
+  document.querySelectorAll('circle.fav-ring').forEach(el => {
+    const id = el.getAttribute('data-id');
+    el.setAttribute('opacity', favSet.has(id) ? '1' : '0');
+  });
+}
+
+// Wire three event sources that trigger ring-refresh:
+//   1. visibilitychange — user returns to tab after favoriting on recipe.html
+//   2. storage — another tab toggled a favorite (same-origin cross-tab sync)
+//   3. favorites.onChange — in-page toggle from future UI
+// The module bootstrap loads deferred, so wire lazily via 'fam-view-ready' if
+// the module isn't ready yet at classic-script execution time.
+function wireFavoriteRingEvents() {
+  if (!window.__famView) return false;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') refreshFavoriteRings();
+  });
+  window.addEventListener('storage', (e) => {
+    if (e.key === window.__famView.FAV_KEY) refreshFavoriteRings();
+  });
+  window.__famView.onChange(() => refreshFavoriteRings());
+  refreshFavoriteRings(); // initial sync in case rings drew before module bootstrap
+  return true;
+}
+
+if (!wireFavoriteRingEvents()) {
+  window.addEventListener('fam-view-ready', wireFavoriteRingEvents, { once: true });
 }
 
 // Initial render
