@@ -35,7 +35,8 @@
 
 ### Family View (FAMILY)
 
-- [ ] **FAMILY-01**: Leaf-node tooltip includes a "See recipe →" button that navigates to `recipe.html?id=<id>&family=<fam>`; branch-node tooltips unchanged
+- [x] **FAMILY-01
+**: Leaf-node tooltip includes a "See recipe →" button that navigates to `recipe.html?id=<id>&family=<fam>`; branch-node tooltips unchanged
 - [ ] **FAMILY-02**: Favorited leaves render a star ring (`fruit_liqueur` yellow); view re-renders on `visibilitychange` and `storage` events
 - [ ] **FAMILY-03**: Bottom nav: left "RECIPES" button jumps to `recipe.html` (resumes last-viewed), center ★ chip opens a Favorites bottom sheet
 - [ ] **FAMILY-04**: Favorites bottom sheet lists favorited drinks; tap a row → recipe; "Clear all" with confirmation
