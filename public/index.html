@@ -304,6 +304,19 @@
     pointer-events: auto;
   }
   .tt-recipe-btn:hover { background: #3a3a4f; }
+  /* Bottom nav (03-03) */
+  .bottom-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 12px; gap: 12px;
+    border-top: 1px solid #2a2a3a; background: #15151e;
+  }
+  .bn-btn, .bn-chip {
+    font: inherit; color: #fff; background: #2a2a3a; border: 1px solid #3a3a4f;
+    border-radius: 6px; padding: 8px 14px; cursor: pointer;
+  }
+  .bn-btn:hover, .bn-chip:hover { background: #3a3a4f; }
+  .bn-chip { font-size: 18px; padding: 6px 12px; }
+  .bn-spacer { width: 80px; } /* visual balance for future right-slot */
 </style>
 </head>
 <body>
@@ -324,6 +337,11 @@
   <div class="tree-container" id="stirred-tree"></div>
 </div>
 <div class="legend-bar" id="legend"></div>
+<nav class="bottom-nav" id="bottomNav">
+  <button type="button" class="bn-btn bn-recipes" id="bnRecipes">RECIPES</button>
+  <button type="button" class="bn-chip bn-fav-chip" id="bnFavChip" aria-label="Open favorites">★</button>
+  <div class="bn-spacer" aria-hidden="true"></div>
+</nav>
 <div class="site-footer">
   <a href="/map/">Cocktail Map</a> · <a href="/map/about.html">About</a>
 </div>
@@ -1071,6 +1089,26 @@ function wireFavoriteRingEvents() {
 if (!wireFavoriteRingEvents()) {
   window.addEventListener('fam-view-ready', wireFavoriteRingEvents, { once: true });
 }
+
+// --- Bottom-nav: RECIPES resume button (03-03 Task 1) ---
+document.getElementById('bnRecipes').addEventListener('click', () => {
+  const fv = window.__famView;
+  const LAST_KEY = 'cocktail-recipe-last-viewed-v1';
+  let targetId = null, targetFam = null;
+  const last = localStorage.getItem(LAST_KEY);
+  if (last && fv && fv.RECIPES && fv.RECIPES[last]) {
+    targetId = last;
+    targetFam = fv.familyOf(last);
+  } else if (fv) {
+    // Fallback to first drink of active family (data-tab is 'sour' or 'stirred')
+    const fam = document.querySelector('.tab-btn.active')?.dataset.tab;
+    const ids = fam ? fv.orderedIds(fam) : [];
+    if (ids.length) { targetId = ids[0]; targetFam = fam; }
+  }
+  if (targetId) {
+    window.location.href = `recipe.html?id=${encodeURIComponent(targetId)}&family=${encodeURIComponent(targetFam || '')}`;
+  }
+});
 
 // Initial render
 activateTab('sour');
