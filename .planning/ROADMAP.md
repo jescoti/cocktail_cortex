@@ -98,10 +98,14 @@ Phases 2 and 3 can run in parallel after Phase 1 lands.
 **Goal:** Close QA findings from `viz/ingredient-pie/qa.md` — fix cladogram branch layout (Tommys→Margarita, equal angular spacing across generations), resolve iOS Safari viewport clipping + off-screen recipe, improve readability (recipe subtitle, SOUR/category labels), rebrand Recipes/Favorites styling, fix favorites-sheet X hit target, add family-page star, lay out iPad recipe view correctly, wire commentary below recipe from existing About-*.md content (gracefully omit if missing), remove dead elements (palette key legend, swap hint, swipe gestures).
 **Requirements**: TBD (scope-driven phase; see `viz/ingredient-pie/qa.md` + `05-qa-fixes-…/SCOPE-NOTES.md`)
 **Depends on:** Phase 4
-**Plans:** 0 plans
+**Plans:** 5 plans
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 5 to break down)
+- [ ] 05-01-PLAN.md — Cladogram: equal angular leaf spacing, fix Tommys→Margarita branch, remove palette-key legend, iOS Safari viewBox fit, star-on-tooltip family-page favoriting — Wave 1
+- [ ] 05-02-PLAN.md — Recipe view core: remove swap-hint + swipe gestures, bump #recipe-family + tab-btn contrast, tighten+center recipe card grid, iOS Safari viewport fit — Wave 1
+- [ ] 05-03-PLAN.md — Chrome rebrand: bottom-nav + favorites sheet to brand palette; ≥44×44 fav-sheet-close — Wave 2
+- [ ] 05-04-PLAN.md — iPad layout: @media 768-1180px scales pie/type/main + floats bottom-nav band off the bottom edge — Wave 3
+- [ ] 05-05-PLAN.md — Commentary: extract per-cocktail prose from About-*.md into public/assets/commentary.js + conditional render below recipe — Wave 4
 
 ---
 
