@@ -87,7 +87,7 @@
   .tab-btn {
     background: transparent; border: none; padding: 14px 32px;
     font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.18em;
-    text-transform: uppercase; color: #5a5650; cursor: pointer;
+    text-transform: uppercase; color: #8a8078; cursor: pointer;
     border-bottom: 2px solid transparent;
     transition: color 0.15s, border-color 0.15s;
     -webkit-tap-highlight-color: transparent;
@@ -118,13 +118,14 @@
   }
   #recipe-family {
     font-family: var(--mono);
-    font-size: 9px;
-    letter-spacing: 0.14em;
+    font-size: 11px;           /* up from 9px */
+    letter-spacing: 0.18em;    /* slight bump for legibility at small mono */
     text-transform: uppercase;
-    color: var(--muted);
+    color: #a89e8c;            /* ~5.8:1 on #0a0a0a, up from var(--muted) */
     text-align: center;
-    margin-top: 4px;
-    margin-bottom: 12px;
+    margin-top: 6px;
+    margin-bottom: 14px;
+    font-weight: 400;
   }
 
   /* ============ pie ============ */
