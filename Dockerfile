@@ -8,6 +8,7 @@ RUN npm install --production
 
 # Copy server and static assets
 COPY server.js ./
+COPY public/ ./public/
 COPY viz/ ./viz/
 COPY data/ ./data/
 
