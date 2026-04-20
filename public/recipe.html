@@ -271,6 +271,29 @@
     font-family: var(--sans);
     line-height: 1.5;
   }
+  /* ============ per-cocktail commentary (Plan 05-05) ============ */
+  #recipe-commentary {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--sans);
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: #c4b9a3;
+  }
+  #recipe-commentary[hidden] { display: none; }
+  #recipe-commentary .rc-header {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  #recipe-commentary p {
+    margin-bottom: 12px;
+  }
+  #recipe-commentary p:last-child { margin-bottom: 0; }
   /* ============ bottom nav ============ */
   .bottom-nav {
     width: 100%;
@@ -361,6 +384,12 @@
       font-size: 0.78rem;
       min-height: 48px;
     }
+    #recipe-commentary {
+      font-size: 16px;
+      margin-top: 32px;
+      padding-top: 24px;
+    }
+    #recipe-commentary p { margin-bottom: 14px; }
   }
 
 </style>
@@ -381,6 +410,10 @@
     <div class="icon-row" id="recipe-icons"></div>
     <div class="recipe-card" id="recipe-card"></div>
     <div class="method-row" id="recipe-method"></div>
+    <section id="recipe-commentary" hidden>
+      <div class="rc-header">NOTES</div>
+      <div class="rc-body"></div>
+    </section>
   </main>
   <nav class="bottom-nav">
     <button class="nav-btn" id="prev-btn">← PREV</button>
@@ -393,6 +426,7 @@
     import { externalIcon, garnishIcon, ING, COLOR } from '/assets/palette.js';
     import { renderPie, wedgesFor, bearingToPoint, PIE_R } from '/assets/pie.js';
     import { isFavorite, toggleFavorite, onChange }  from '/assets/favorites.js';
+    import { COMMENTARY } from '/assets/commentary.js';
 
     // ============ slot-label overlay (Plan 02-04) ============
     const OF_IDS = new Set(['old_fashioned', 'oaxaca_old_fashioned', 'sazerac']);
@@ -543,6 +577,23 @@
 
       // Slot-label overlay (respects slotLabelsOn; clears if off)
       renderSlotLabels(drink);
+
+      // Commentary section — conditional render from COMMENTARY[id].
+      const commentaryEl = document.getElementById('recipe-commentary');
+      const commentaryBody = commentaryEl.querySelector('.rc-body');
+      const entry = COMMENTARY[id];
+      if (entry && Array.isArray(entry.paragraphs) && entry.paragraphs.length) {
+        commentaryBody.innerHTML = '';
+        for (const p of entry.paragraphs) {
+          const pEl = document.createElement('p');
+          pEl.textContent = p;
+          commentaryBody.appendChild(pEl);
+        }
+        commentaryEl.hidden = false;
+      } else {
+        commentaryBody.innerHTML = '';
+        commentaryEl.hidden = true;
+      }
     }
 
     // Tap-to-toggle slot-label overlay (Plan 02-04). Guarded against interactive children.
