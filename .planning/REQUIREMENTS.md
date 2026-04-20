@@ -2,6 +2,8 @@
 
 **Milestone goal:** Ship the recipe-view + family-view site to cocktail-cartography.com in time for the cocktail class weekend of 2026-04-25/26. Authoritative design doc: `viz/ingredient-pie/PLAN-recipe-view-2026-04-19.md`.
 
+**Scope trim (2026-04-19):** Admin config page dropped from this milestone. `viz/ingredient-pie/` continues to serve as the palette editor on Fly staging — admin tunes there, exports JSON, pastes into `public/assets/palette.js`.
+
 ---
 
 ## v1 Requirements
@@ -32,28 +34,21 @@
 - [ ] **FAMILY-04**: Favorites bottom sheet lists favorited drinks; tap a row → recipe; "Clear all" with confirmation
 - [ ] **FAMILY-05**: Paloma removed from `sourTree` data
 
-### Admin Config (CONFIG)
-
-- [ ] **CONFIG-01**: `public/config.html` exposes the 46-cocktail grid with pie illustrations, palette swatch bar, click-to-edit color editor, click-to-filter, and slot-label preview toggle
-- [ ] **CONFIG-02**: Feature-detect `/api/palette` via HEAD: if present (Fly staging) show "Save to server"; if absent (DreamHost) show "Export palette JSON" instead
-- [ ] **CONFIG-03**: Re-pathed imports point at `/assets/cocktails.js`, `/assets/palette.js`, `/assets/pie.js`
-- [ ] **CONFIG-04**: Page reachable only by direct URL at `/config` — no UI entry anywhere on the site
-
 ### Cleanup & Deploy (SHIP)
 
-- [ ] **SHIP-01**: `viz/ingredient-pie/recipe-page.html` and `demo.html` archived to `archive/viz-ingredient-pie-2026-04-19/` with a README pointing to `public/config.html`
-- [ ] **SHIP-02**: `server.js` root route redirects to `/index.html`; `/api/palette` retained for Fly staging
-- [ ] **SHIP-03**: All asset paths root-relative (`/assets/…`); favicon + manifest validate
-- [ ] **SHIP-04**: Accessibility/contrast audit complete per Plan §9 (body text, ml numeric, footer bumps; per-slice label luminance)
-- [ ] **SHIP-05**: Manual test matrix from Plan §10 passes at 375 / 414 / 768 / 1280 widths on iOS Safari and Android Chrome
-- [ ] **SHIP-06**: Deployed to Fly staging and smoke-tested
-- [ ] **SHIP-07**: Deployed to DreamHost via `./deploy.sh jessec1000 cocktail-cartography.com`; live site verified; JSON file perms 644
-- [ ] **SHIP-08**: `/map/` remains reachable by URL but has no link from any UI surface
+- [ ] **SHIP-01**: `server.js` root route redirects to `/index.html`; `/api/palette` retained for Fly staging so `viz/ingredient-pie/` keeps working as the admin palette editor
+- [ ] **SHIP-02**: All asset paths root-relative (`/assets/…`); favicon + manifest validate
+- [ ] **SHIP-03**: Accessibility/contrast audit complete per Plan §9 (body text, ml numeric, footer bumps; per-slice label luminance)
+- [ ] **SHIP-04**: Manual test matrix from Plan §10 passes at 375 / 414 / 768 / 1280 widths on iOS Safari and Android Chrome
+- [ ] **SHIP-05**: Deployed to Fly staging and smoke-tested (admin palette editor still works at `/viz/ingredient-pie/recipe-page.html`)
+- [ ] **SHIP-06**: Deployed to DreamHost via `./deploy.sh jessec1000 cocktail-cartography.com`; live site verified; JSON file perms 644
+- [ ] **SHIP-07**: `/map/` remains reachable by URL on DreamHost but has no link from any UI surface
 
 ---
 
 ## Deferred (post-class / v2)
 
+- `public/config.html` (admin config on the public site) — use Fly staging + `viz/ingredient-pie/` instead for now
 - Multi-language support
 - Social sharing of favorites
 - Print-optimized recipe view
@@ -66,6 +61,7 @@
 - Seasonal / drink-of-the-day logic — not needed for class
 - Paloma pie-model rework — parked; drop from data instead
 - Removing `/map/` entirely — keep URL-reachable per user directive
+- Archiving `viz/ingredient-pie/` — needed on Fly staging as palette editor
 
 ---
 
@@ -77,5 +73,4 @@
 | FAMILY-05 (Paloma drop) | Phase 1 |
 | RECIPE-01..08 | Phase 2 |
 | FAMILY-01..04 | Phase 3 |
-| CONFIG-01..04 | Phase 4 |
-| SHIP-01..08 | Phase 5 |
+| SHIP-01..07 | Phase 4 |

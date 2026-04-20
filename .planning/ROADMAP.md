@@ -1,9 +1,11 @@
 # Roadmap — Cocktail Class Ship Milestone
 
-**Milestone:** Ship cladogram + recipe view + admin config to cocktail-cartography.com for the cocktail class 2026-04-25/26.
+**Milestone:** Ship cladogram + recipe view to cocktail-cartography.com for the cocktail class 2026-04-25/26.
 **Authoritative design:** `viz/ingredient-pie/PLAN-recipe-view-2026-04-19.md`
 **Stretch:** finish execution tonight (2026-04-19).
-**Granularity:** coarse · **Phases:** 5
+**Granularity:** coarse · **Phases:** 4
+
+**Scope trim (2026-04-19):** Admin config page dropped. `viz/ingredient-pie/` on Fly staging continues to serve as the palette editor — saves an entire phase.
 
 ---
 
@@ -14,10 +16,9 @@
 | 1 | Shared Asset Modules | Create `public/assets/` modules so all views share one source of truth; drop Paloma | ASSET-01..04, FAMILY-05 | — |
 | 2 | Recipe View | Build portrait `public/recipe.html` with full interactions | RECIPE-01..08 | 1 |
 | 3 | Family View Enhancements | Wire favorites + bottom nav + "See recipe" CTA into `public/index.html` | FAMILY-01..04 | 1 |
-| 4 | Admin Config Page | Migrate palette editor/grid to `public/config.html` with feature-detected save | CONFIG-01..04 | 1 |
-| 5 | Cleanup, QA & Deploy | Archive staging, redirect, accessibility audit, test matrix, Fly + DreamHost deploy | SHIP-01..08 | 2, 3, 4 |
+| 4 | Cleanup, QA & Deploy | Server redirect, accessibility audit, test matrix, Fly + DreamHost deploy | SHIP-01..07 | 2, 3 |
 
-Phases 2, 3, and 4 can run in parallel after Phase 1 lands.
+Phases 2 and 3 can run in parallel after Phase 1 lands.
 
 ---
 
@@ -87,43 +88,19 @@ Phases 2, 3, and 4 can run in parallel after Phase 1 lands.
 
 ---
 
-### Phase 4: Admin Config Page
+### Phase 4: Cleanup, QA & Deploy
 
-**Goal:** Migrate the palette-editor demo into `public/config.html`, reachable only by direct URL, dual-mode save (server vs JSON export).
+**Goal:** Pass the Plan §10 test matrix and get the site live on DreamHost (while keeping the Fly palette editor working).
 
-**Requirements:** CONFIG-01, CONFIG-02, CONFIG-03, CONFIG-04
-
-**Scope:**
-- Port grid + palette editor UI from `viz/ingredient-pie/recipe-page.html`
-- Replace inline data with imports from `/assets/*`
-- Feature-detect `/api/palette` via HEAD; show Save-to-server on Fly, Export-JSON on DreamHost
-- Add slot-label preview toggle
-- No UI entry point anywhere else on the site
-
-**Success criteria:**
-1. `/config` loads the 46-cocktail grid with pie illustrations and palette swatch bar
-2. On localhost or Fly (server present): clicking a swatch edits color and "Save to server" posts to `/api/palette`
-3. On DreamHost (server absent): "Export palette JSON" produces copy-pasteable JSON for `public/assets/palette.js` defaults
-4. Slot-label preview toggle renders labels on every drink in the grid
-5. No link to `/config` exists anywhere in `public/index.html` or `public/recipe.html`
-
----
-
-### Phase 5: Cleanup, QA & Deploy
-
-**Goal:** Archive staging, pass the Plan §10 test matrix, and get the site live on DreamHost.
-
-**Requirements:** SHIP-01, SHIP-02, SHIP-03, SHIP-04, SHIP-05, SHIP-06, SHIP-07, SHIP-08
+**Requirements:** SHIP-01, SHIP-02, SHIP-03, SHIP-04, SHIP-05, SHIP-06, SHIP-07
 
 **Scope:**
-- Move `viz/ingredient-pie/recipe-page.html` + `demo.html` to `archive/viz-ingredient-pie-2026-04-19/` with README pointer
-- Append "promoted to public/" note to `HANDOFF-2026-04-19.md`
-- Update `server.js`: `/` → `/index.html`; keep `/api/palette`
+- Update `server.js`: root `/` → `/index.html`; keep `/api/palette` so `viz/ingredient-pie/recipe-page.html` still works on Fly
 - Verify root-relative asset paths, favicon, manifest
-- Verify `/map/` still reachable by URL but not linked from UI
+- Verify `/map/` still reachable by URL but not linked from UI on either view
 - Plan §9 accessibility/contrast audit
 - Plan §10 test matrix at 375 / 414 / 768 / 1280 on iOS Safari + Android Chrome
-- `fly deploy` to staging; smoke test
+- `fly deploy` to staging; smoke test both the public family/recipe views AND the admin palette editor at `/viz/ingredient-pie/recipe-page.html`
 - `./deploy.sh jessec1000 cocktail-cartography.com` (note: **domain as 2nd arg**, per memory)
 - Verify live: `https://cocktail-cartography.com`; confirm JSON perms 644
 
@@ -131,7 +108,7 @@ Phases 2, 3, and 4 can run in parallel after Phase 1 lands.
 1. `https://cocktail-cartography.com` serves the new family view as homepage with no 404s or 403s
 2. `https://cocktail-cartography.com/recipe.html?id=<any_id>&family=<fam>` renders correctly on iPhone Safari
 3. `https://cocktail-cartography.com/map/` still loads (URL-only, no UI link)
-4. `https://cocktail-cartography.com/config` loads and its "Save to server" is hidden (DreamHost has no `/api/palette`)
+4. `https://cocktail-cartography.fly.dev/viz/ingredient-pie/recipe-page.html` still loads on Fly and saves via `/api/palette`
 5. Plan §10 test matrix passes on at least one iOS and one Android device
 
 ---
@@ -141,15 +118,16 @@ Phases 2, 3, and 4 can run in parallel after Phase 1 lands.
 | Risk | Where it bites | Mitigation |
 |------|----------------|-----------|
 | Swipe/PointerEvent glitches on iOS Safari | Phase 2 | Buttons are the primary control; swipe is enhancement. Surface and ask before cutting. |
-| Palette tuning rabbit hole | Phase 4 | Palette defaults already acceptable; `/config` tuning is admin-only and can happen any evening before the class. |
-| rsync wipes unrelated files with `--delete` | Phase 5 | Double-check `public/` contents before deploy; `/map/` must be inside `public/map/` to survive. |
-| JSON 403s on DreamHost | Phase 5 | Run `chmod 644 cocktail-cartography.com/data/*.json` post-deploy if any data file 403s. |
-| Late plan revision lands mid-execution | Any | User will land it before deploy; Phase 5 is the revision-absorption point. |
+| rsync `--delete` wipes `/map/` | Phase 4 | `/map/` must live inside `public/map/` on DreamHost to survive; verify before deploy. |
+| JSON 403s on DreamHost | Phase 4 | Run `chmod 644 cocktail-cartography.com/data/*.json` post-deploy if any data file 403s. |
+| Shared-assets refactor breaks `viz/ingredient-pie/` on Fly | Phase 1 / 4 | `viz/ingredient-pie/` keeps its inline data; shared assets only feed `public/`. Do not rewire viz. |
+| Late plan revision lands mid-execution | Any | User will land it before deploy; Phase 4 is the revision-absorption point. |
 
 ---
 
 ## Deferred (post-class)
 
+- `public/config.html` admin config on the public site
 - Search / filter on family view
 - Clustering/map view redesign + re-link from UI
 - Cross-device favorites sync
@@ -158,4 +136,4 @@ Phases 2, 3, and 4 can run in parallel after Phase 1 lands.
 
 ---
 
-*Last updated: 2026-04-19 after initialization*
+*Last updated: 2026-04-19 after scope trim (4 phases, config page deferred)*

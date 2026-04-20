@@ -16,7 +16,7 @@ Secondary: admin (Jesse) can tune the palette on a tuning machine, export JSON, 
 
 - **Deadline:** cocktail class weekend 2026-04-25/26 — hard date.
 - **Production host:** DreamHost static hosting. Deploy via `./deploy.sh jessec1000 cocktail-cartography.com` (see `docs/DEPLOYMENT-GUIDE.md` and the memory note for the 2nd-arg gotcha).
-- **Existing state:** Tabbed cladogram already live as homepage (Sour · Stirred). `viz/ingredient-pie/` is a staging path with a recipe-page demo to be retired and promoted to `public/`. `public/map/` hosts the clustering exploration (to be unlinked from UI this milestone but left reachable by URL).
+- **Existing state:** Tabbed cladogram already live as homepage (Sour · Stirred). `viz/ingredient-pie/` runs on Fly staging as the admin palette editor (kept as-is this milestone). `public/map/` hosts the clustering exploration (unlinked from UI this milestone but reachable by URL).
 - **Authoritative plan:** `viz/ingredient-pie/PLAN-recipe-view-2026-04-19.md` — decisions locked; may receive one last small revision that will land before deploy.
 - **Drink set:** 46 cocktails. Cladogram data will drop Paloma to align with the demo's recipe set.
 
@@ -35,10 +35,9 @@ Secondary: admin (Jesse) can tune the palette on a tuning machine, export JSON, 
 - [ ] Shared asset modules under `public/assets/` (cocktails, palette, pie, favorites) so both views share one source of truth
 - [ ] Portrait single-cocktail recipe view at `public/recipe.html` with prev/next, swipe, tab switch, slot-label overlay, favorite toggle
 - [ ] Family view enhancements: favorite-star rings on leaves, bottom nav with Recipes button + Favorites sheet, "See recipe →" CTA in leaf tooltips
-- [ ] Admin config page at `public/config.html` with palette editor, feature-detected server save vs JSON export
 - [ ] Nomenclature rewrite (display only): sweetener→sweet, sour→citrus
 - [ ] Paloma removed from cladogram tree data
-- [ ] `viz/ingredient-pie/recipe-page.html` and `demo.html` archived; `server.js` root redirect updated
+- [ ] `server.js` root redirect updated; `viz/ingredient-pie/` kept on Fly staging as the admin palette editor
 - [ ] Accessibility & color-contrast audit per Plan §9
 - [ ] Device QA at 375 / 414 / 768 / 1280; iOS Safari + Android Chrome smoke
 - [ ] Deployed to DreamHost via `./deploy.sh` with site verified live
@@ -58,10 +57,9 @@ Secondary: admin (Jesse) can tune the palette on a tuning machine, export JSON, 
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| Promote `viz/ingredient-pie/` → `public/` | Ship surface is the static site; staging path is confusing | Pending |
+| Keep `viz/ingredient-pie/` on Fly staging as admin palette editor (no `public/config.html` this milestone) | Already works, has `/api/palette`; dropping migration saves a phase | Pending |
 | OF family folded under Stirred tab | Already structured that way in data; no third tab needed | Pending |
 | Favorites = localStorage only | No server in prod; scope-contained | Pending |
-| `/config` direct-URL only, no UI entry | Admin-only, keeps public UI clean | Pending |
 | Drop Paloma to match 46-drink demo | Data alignment over catalog completeness | Pending |
 | Palette defaults baked into `palette.js` | DreamHost is static; admin exports JSON and commits | Pending |
 | CSS inline per page | Matches existing `public/index.html` convention; no FOUC, one fewer request | Pending |
