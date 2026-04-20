@@ -73,6 +73,13 @@ Phases 2 and 3 can run in parallel after Phase 1 lands.
 4. Slot labels appear/disappear on illustration-bg tap and pick readable color per slice
 5. Tab switch lands on first drink of the new family
 
+**Plans:** 4 plans
+
+- [ ] 02-01-shell-PLAN.md — Static HTML shell + inline CSS + minimal ESM bootstrap that imports the four shared modules and renders one hardcoded drink (RECIPE-01) — Wave 1
+- [ ] 02-02-routing-render-favorite-PLAN.md — URL-param routing + last-viewed fallback/write + favorite toggle via favorites.js + sour→citrus / sweetener→sweet render-layer rewrite (RECIPE-02, RECIPE-06, RECIPE-07, RECIPE-08) — Wave 2 (depends on 02-01)
+- [ ] 02-03-navigation-PLAN.md — Prev/next buttons + PointerEvent horizontal swipe + tab-switch-to-first-of-family + history.replaceState URL sync (RECIPE-03, RECIPE-04) — Wave 3 (depends on 02-02)
+- [ ] 02-04-slot-labels-polish-PLAN.md — Slot-label overlay on pie tap with per-slice luminance text color, OF-family label set, plan §9 polish close-out (RECIPE-05) — Wave 4 (depends on 02-03)
+
 ---
 
 ### Phase 3: Family View Enhancements
