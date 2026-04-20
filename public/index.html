@@ -300,6 +300,20 @@
     pointer-events: auto;
   }
   .tt-recipe-btn:hover { background: #3a3a4f; }
+  /* Pinned-tooltip star/unstar (05-01 Task 4). Sits to the left of tt-recipe-btn.
+     44x44 min touch target; pointer-events: auto overrides tooltip's none. */
+  .tt-fav-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 44px; min-height: 44px;
+    padding: 6px 10px;
+    margin-right: 8px;
+    background: #2a2a3a; border: 1px solid #3a3a4f; border-radius: 6px;
+    color: #e8dfd0; font-size: 20px; line-height: 1;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    pointer-events: auto;
+  }
+  .tt-fav-btn:hover { background: #3a3a4f; }
+  .tt-fav-btn[data-favorite="true"] { color: #FFE347; }
   /* Bottom nav (03-03) */
   .bottom-nav {
     display: flex; align-items: center; justify-content: space-between;
@@ -1030,7 +1044,30 @@ function attachRecipeButton(id) {
   detachRecipeButton(); // idempotent
   const tt = document.getElementById('tooltip');
   if (!tt) return;
-  const fam = (window.__famView && window.__famView.familyOf && window.__famView.familyOf(id)) || '';
+
+  // Star/unstar button (sits left of the recipe anchor). Uses window.__famView
+  // so the 'cocktail-favorites-v1' localStorage key stays the single source of truth.
+  const fv = window.__famView;
+  const favBtn = document.createElement('button');
+  favBtn.type = 'button';
+  favBtn.id = 'tt-fav-btn';
+  favBtn.className = 'tt-fav-btn';
+  favBtn.setAttribute('aria-label', 'Toggle favorite');
+  const isFav = !!(fv && fv.isFavorite && fv.isFavorite(id));
+  favBtn.textContent = isFav ? '★' : '☆';
+  favBtn.dataset.favorite = String(isFav);
+  favBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    if (!fv || !fv.toggleFavorite) return;
+    fv.toggleFavorite(id);
+    const nowFav = !!fv.isFavorite(id);
+    favBtn.textContent = nowFav ? '★' : '☆';
+    favBtn.dataset.favorite = String(nowFav);
+    if (typeof refreshFavoriteRings === 'function') refreshFavoriteRings();
+  });
+  tt.appendChild(favBtn);
+
+  const fam = (fv && fv.familyOf && fv.familyOf(id)) || '';
   const a = document.createElement('a');
   a.id = 'tt-recipe-btn';
   a.className = 'tt-recipe-btn';
@@ -1045,6 +1082,8 @@ function attachRecipeButton(id) {
 function detachRecipeButton() {
   const btn = document.getElementById('tt-recipe-btn');
   if (btn) btn.remove();
+  const fb = document.getElementById('tt-fav-btn');
+  if (fb) fb.remove();
 }
 
 // Favorite-ring refresh: toggle the pre-drawn .fav-ring circles via opacity
