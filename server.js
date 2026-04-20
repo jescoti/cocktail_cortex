@@ -34,6 +34,7 @@ app.put('/api/palette', (req, res) => {
   });
 });
 
+app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.static(path.join(__dirname)));
 
 app.get('/', (req, res) => {
