@@ -49,3 +49,9 @@ Plan: 3 of 5
 `/gsd-plan-phase 1` — Shared Asset Modules
 
 **Planned Phase:** 4 (Cleanup, QA & Deploy) — 5 plans — 2026-04-20T13:34:22.435Z
+
+## Accumulated Context
+
+### Roadmap Evolution
+
+- Phase 5 added: QA fixes — cladogram spacing, iOS Safari rendering, recipe readability, styling rebrand, cocktail commentary (source: viz/ingredient-pie/qa.md)

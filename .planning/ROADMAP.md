@@ -93,6 +93,16 @@ Phases 2 and 3 can run in parallel after Phase 1 lands.
 - [ ] 03-02-PLAN.md — Favorite rings on leaves with visibilitychange + storage + onChange refresh (FAMILY-02) — Wave 2 (depends on 03-01)
 - [ ] 03-03-PLAN.md — Bottom nav (RECIPES resume button) + Favorites bottom sheet with clear-all confirm (FAMILY-03, FAMILY-04) — Wave 3 (depends on 03-02)
 
+### Phase 5: QA fixes: cladogram spacing, iOS Safari rendering, recipe readability, styling rebrand, cocktail commentary
+
+**Goal:** Close QA findings from `viz/ingredient-pie/qa.md` — fix cladogram branch layout (Tommys→Margarita, equal angular spacing across generations), resolve iOS Safari viewport clipping + off-screen recipe, improve readability (recipe subtitle, SOUR/category labels), rebrand Recipes/Favorites styling, fix favorites-sheet X hit target, add family-page star, lay out iPad recipe view correctly, wire commentary below recipe from existing About-*.md content (gracefully omit if missing), remove dead elements (palette key legend, swap hint, swipe gestures).
+**Requirements**: TBD (scope-driven phase; see `viz/ingredient-pie/qa.md` + `05-qa-fixes-…/SCOPE-NOTES.md`)
+**Depends on:** Phase 4
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 5 to break down)
+
 ---
 
 ### Phase 4: Cleanup, QA & Deploy
