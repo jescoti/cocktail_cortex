@@ -262,14 +262,6 @@
     font-family: var(--sans);
     line-height: 1.5;
   }
-  .swap-note {
-    font-style: italic;
-    font-size: 13px;
-    color: var(--muted);
-    padding-top: 8px;
-    font-family: var(--sans);
-  }
-
   /* ============ bottom nav ============ */
   .bottom-nav {
     width: 100%;
@@ -315,7 +307,6 @@
     <div class="icon-row" id="recipe-icons"></div>
     <div class="recipe-card" id="recipe-card"></div>
     <div class="method-row" id="recipe-method"></div>
-    <div class="swap-note"  id="recipe-swap"></div>
   </main>
   <nav class="bottom-nav">
     <button class="nav-btn" id="prev-btn">← PREV</button>
@@ -324,7 +315,7 @@
   </nav>
 
   <script type="module">
-    import { RECIPES, meta, orderedIds, familyOf } from '/assets/cocktails.js';
+    import { RECIPES, orderedIds, familyOf } from '/assets/cocktails.js';
     import { externalIcon, garnishIcon, ING, COLOR } from '/assets/palette.js';
     import { renderPie, wedgesFor, bearingToPoint, PIE_R } from '/assets/pie.js';
     import { isFavorite, toggleFavorite, onChange }  from '/assets/favorites.js';
@@ -404,7 +395,6 @@
     const iconRow   = document.getElementById('recipe-icons');
     const card      = document.getElementById('recipe-card');
     const methodEl  = document.getElementById('recipe-method');
-    const swapEl    = document.getElementById('recipe-swap');
     const favBtn    = document.getElementById('fav-btn');
 
     // ============ resolveDrinkId: URL > last-viewed > gin_sour ============
@@ -461,10 +451,8 @@
       for (const ext of drink.externals) addRow(renameRole(ext.role || 'Seasoning'), ING[ext.ing]?.label || ext.ing, ext.note || 'dash', 'rc-extra');
       for (const g   of drink.garnish)   addRow('GARNISH', g.label || g.type, '', 'rc-garnish');
 
-      // Method + swap
+      // Method
       methodEl.textContent = drink.method || '';
-      const m = meta(id);
-      swapEl.textContent = m?.swap ? ('swap: ' + m.swap) : '';
 
       // Favorite icon state
       const fav = isFavorite(id);
