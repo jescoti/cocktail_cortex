@@ -154,12 +154,22 @@
     position: absolute;
     transform: translate(-50%, -50%);
     font-family: var(--mono);
+    white-space: nowrap;
+    user-select: none;
+  }
+  #slot-labels .slot-label-ingredient {
+    font-size: 0.6rem;
+    letter-spacing: 0.04em;
+    font-weight: 500;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+  }
+  #slot-labels .slot-label-outside {
     font-size: 0.62rem;
     letter-spacing: 0.16em;
     font-weight: 500;
-    text-shadow: 0 1px 2px rgba(0,0,0,0.35);
-    white-space: nowrap;
-    user-select: none;
+    text-transform: uppercase;
+    color: #a89e8c;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.7);
   }
 
   /* ============ icon row ============ */
@@ -463,25 +473,35 @@
       box.style.opacity = '1';
 
       const wedges = wedgesFor(drink);
-      const seen = new Set();
+      const seenSlots = new Set();
       for (const w of wedges) {
-        if (seen.has(w.slot)) continue;
-        seen.add(w.slot);
-        const text = slotLabelFor(drink.id, w.slot);
-        if (!text) continue;
         const midBearing = (w.start + w.end) / 2;
-        const [x, y] = bearingToPoint(midBearing, PIE_R * 0.6);
-
         const bucket = ING[w.ing]?.bucket || 'misc';
         const hex = COLOR[bucket] || '#888888';
 
-        const el = document.createElement('span');
-        el.className = 'slot-label';
-        el.textContent = text;
-        el.style.color = labelColorForHex(hex);
-        el.style.left = (x / 220 * 100).toFixed(2) + '%';
-        el.style.top  = (y / 220 * 100).toFixed(2) + '%';
-        box.appendChild(el);
+        // Ingredient name INSIDE the wedge (one per wedge).
+        const ingLabel = ING[w.ing]?.label || w.ing;
+        const [ix, iy] = bearingToPoint(midBearing, PIE_R * 0.58);
+        const ingEl = document.createElement('span');
+        ingEl.className = 'slot-label slot-label-ingredient';
+        ingEl.textContent = ingLabel;
+        ingEl.style.color = labelColorForHex(hex);
+        ingEl.style.left = (ix / 220 * 100).toFixed(2) + '%';
+        ingEl.style.top  = (iy / 220 * 100).toFixed(2) + '%';
+        box.appendChild(ingEl);
+
+        // Slot label OUTSIDE the pie (one per slot).
+        if (seenSlots.has(w.slot)) continue;
+        seenSlots.add(w.slot);
+        const text = slotLabelFor(drink.id, w.slot);
+        if (!text) continue;
+        const [sx, sy] = bearingToPoint(midBearing, PIE_R * 1.2);
+        const slotEl = document.createElement('span');
+        slotEl.className = 'slot-label slot-label-outside';
+        slotEl.textContent = text;
+        slotEl.style.left = (sx / 220 * 100).toFixed(2) + '%';
+        slotEl.style.top  = (sy / 220 * 100).toFixed(2) + '%';
+        box.appendChild(slotEl);
       }
     }
 
