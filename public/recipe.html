@@ -322,14 +322,41 @@
   #recipe-commentary p:last-child { margin-bottom: 0; }
   /* ============ family-view mode ============ */
   .nav-btn.active { color: var(--ink); }
-  body.in-family-view #recipe-family,
+  /* In family view, hide recipe card/icons/method/commentary instantly. */
   body.in-family-view #recipe-icons,
   body.in-family-view #recipe-card,
   body.in-family-view #recipe-method,
   body.in-family-view #recipe-commentary { display: none !important; }
-  body.in-family-view .pie-slice { fill: transparent; stroke: #3a352d; stroke-width: 1.5; }
+  /* Keep the subtitle's vertical space but not its content. */
+  body.in-family-view #recipe-family { visibility: hidden; }
+  /* Drink pie fades out to reveal the template pie behind it. */
+  #recipe-pie svg.drink-pie { transition: opacity 600ms ease; }
+  /* Template pie absolutely stacked behind the drink pie, same geometry. */
+  #recipe-pie svg.template-pie {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+  }
+  #recipe-pie svg.template-pie .tpl-slice { fill: transparent; stroke: #3a352d; stroke-width: 1.5; }
+  #recipe-pie svg.template-pie .tpl-divider { stroke: #3a352d; stroke-width: 1; stroke-dasharray: 3,3; }
+  /* Slot labels styled for template mode. */
+  body.in-family-view #slot-labels { opacity: 1 !important; }
   body.in-family-view #slot-labels .sl-ingredient { display: none; }
   body.in-family-view #slot-labels .sl-slot { font-size: 12px; color: #c8bfad; letter-spacing: 0.18em; }
+
+  /* Family description block, shown only in family view. */
+  #family-description { display: none; }
+  body.in-family-view #family-description { display: block; }
+  #family-description {
+    font-family: var(--sans);
+    font-size: 15.5px;
+    line-height: 1.6;
+    color: #d6cdb8;
+    margin-top: 28px;
+  }
+  #family-description p { margin-bottom: 12px; }
+  #family-description p:last-child { margin-bottom: 0; }
+  #family-description strong { color: var(--ink); font-weight: 500; }
 
   /* ============ bottom nav ============ */
   .bottom-nav {
@@ -462,6 +489,7 @@
       <div class="rc-header">NOTES</div>
       <div class="rc-body"></div>
     </section>
+    <section id="family-description"></section>
   </main>
   <nav class="bottom-nav">
     <button class="nav-btn" id="prev-btn">← PREV</button>
@@ -470,11 +498,11 @@
   </nav>
 
   <script type="module">
-    import { RECIPES, orderedIds, familyOf } from '/assets/cocktails.js?v=2026-04-21-03';
-    import { externalIcon, garnishIcon, ING, COLOR } from '/assets/palette.js?v=2026-04-21-03';
-    import { renderPie, wedgesFor, bearingToPoint, wedgePath, PIE_R } from '/assets/pie.js?v=2026-04-21-03';
-    import { isFavorite, toggleFavorite, onChange }  from '/assets/favorites.js?v=2026-04-21-03';
-    import { COMMENTARY } from '/assets/commentary.js?v=2026-04-21-03';
+    import { RECIPES, orderedIds, familyOf } from '/assets/cocktails.js?v=2026-04-21-04';
+    import { externalIcon, garnishIcon, ING, COLOR } from '/assets/palette.js?v=2026-04-21-04';
+    import { renderPie, wedgesFor, bearingToPoint, wedgePath, PIE_R } from '/assets/pie.js?v=2026-04-21-04';
+    import { isFavorite, toggleFavorite, onChange }  from '/assets/favorites.js?v=2026-04-21-04';
+    import { COMMENTARY } from '/assets/commentary.js?v=2026-04-21-04';
 
     // ============ slot-label overlay (Plan 02-04) ============
     const OF_IDS = new Set(['old_fashioned', 'oaxaca_old_fashioned', 'sazerac']);
@@ -556,6 +584,18 @@
     let familyViewFam = null;   // which family's template is being shown
 
     const FAMILY_TITLES = { sour: 'Sour Family', stirred: 'Stirred Family' };
+    const FAMILY_DESC = {
+      stirred: [
+        'Spirit-forward drinks: a base liquor tempered by a fortified wine or amaro, seasoned with a dash or two of bitters. Always stirred — never shaken — to keep the drink clear and textured.',
+        'Three archetypes anchor the family. The <strong>Manhattan</strong> (rye, sweet vermouth, bitters) is the whiskey branch. The <strong>Martinez</strong> (gin, sweet vermouth, maraschino) is the Manhattan rebuilt on gin — and the direct ancestor of the <strong>Martini</strong>, which swaps sweet vermouth for dry. Every other stirred drink is one step away from one of these three: swap the amaro, add a float of Chartreuse, split the base, and you land on a Black Manhattan, a Greenpoint, a Vieux Carré.',
+        'The <strong>(sub-base)</strong> slot is optional and usually empty. It only fills when a drink splits its base across two related spirits — a Vieux Carré pours rye and cognac together, for example, with each filling half the bottom of the pie.'
+      ],
+      sour: [
+        'Citrus-forward drinks: a base spirit brightened with fresh citrus, balanced by a sweetener. Shaken hard with ice and strained up — light, bright, crisp.',
+        'The <strong>Daiquiri</strong> (rum, lime, simple) is the cleanest expression of the template. The Whiskey Sour, Gin Sour, Margarita, and Sidecar are the same pattern rebuilt on different spirit + citrus pairings. Everything else branches off by swapping one of those three ingredients — honey syrup for simple, Cointreau for simple, orgeat for simple, and so on.',
+        'The <strong>(sub-base)</strong> slot is optional and usually empty. It only fills when a drink splits its base — rare in this family, but it happens when a second spirit modifies the main one rather than replacing it.'
+      ]
+    };
 
     // DOM refs (stable across renders)
     const titleEl   = document.getElementById('recipe-title');
@@ -599,7 +639,10 @@
 
       // Pie: remove existing SVGs (keep #slot-labels), then append new SVG behind overlay.
       pieEl.querySelectorAll('svg').forEach(el => el.remove());
-      pieEl.appendChild(renderPie(drink));
+      const drinkSvg = renderPie(drink);
+      drinkSvg.classList.add('drink-pie');
+      drinkSvg.style.opacity = '1';
+      pieEl.appendChild(drinkSvg);
       // Keep slot-labels as last child so it paints above the SVG.
       pieEl.appendChild(slotLabelsEl);
 
@@ -682,32 +725,41 @@
 
     // ============ Family view ============
     const familyBtn = document.getElementById('family-btn');
+    const familyDescEl = document.getElementById('family-description');
 
-    // Build an empty-quadrant template pie (4 outlined wedges, no fill).
+    // Empty-quadrant template pie with a dotted radial divider between
+    // BASE (BL) and (SUB-BASE) (BR) at 6 o'clock.
     function buildTemplatePie() {
       const NS = 'http://www.w3.org/2000/svg';
       const svg = document.createElementNS(NS, 'svg');
       svg.setAttribute('viewBox', '0 0 220 220');
+      svg.classList.add('template-pie');
       const guide = document.createElementNS(NS, 'circle');
       guide.setAttribute('cx', '110'); guide.setAttribute('cy', '110');
       guide.setAttribute('r', '100'); guide.setAttribute('class', 'pie-guide');
       svg.appendChild(guide);
-      // Four quadrant wedges anchored at top (tl 270→360, tr 0→90, br 90→180, bl 180→270).
+      // Four quadrant wedges matching drink-pie geometry.
       const wedges = [[270,360],[0,90],[90,180],[180,270]];
       for (const [a,b] of wedges) {
         const path = document.createElementNS(NS, 'path');
         path.setAttribute('d', wedgePath(a, b));
-        path.setAttribute('class', 'pie-slice');
+        path.setAttribute('class', 'tpl-slice');
         svg.appendChild(path);
       }
+      // Dotted divider: vertical radial line from center down to the pie edge.
+      const div = document.createElementNS(NS, 'line');
+      div.setAttribute('x1', '110'); div.setAttribute('y1', '110');
+      div.setAttribute('x2', '110'); div.setAttribute('y2', '210');
+      div.setAttribute('class', 'tpl-divider');
+      svg.appendChild(div);
       return svg;
     }
 
     function renderTemplateLabels(fam) {
-      const labels = fam === 'stirred' ? LABELS_STIRRED : LABELS_SOUR;
+      const base = fam === 'stirred' ? LABELS_STIRRED : LABELS_SOUR;
+      const labels = Object.assign({}, base, { br: '(' + base.br + ')' });
       const box = document.getElementById('slot-labels');
       box.innerHTML = '';
-      box.style.opacity = '1';
       const CORNERS = ['tl','tr','bl','br'];
       for (const slot of CORNERS) {
         const group = document.createElement('div');
@@ -720,30 +772,51 @@
       }
     }
 
-    function renderFamilyView(fam) {
-      familyViewFam = fam;
-      titleEl.textContent = FAMILY_TITLES[fam] || 'Family';
-      // Replace pie with template pie
-      pieEl.querySelectorAll('svg').forEach(el => el.remove());
-      pieEl.insertBefore(buildTemplatePie(), slotLabelsEl);
-      renderTemplateLabels(fam);
-      // Active tab
-      document.querySelectorAll('.tab-btn').forEach(b => {
-        b.classList.toggle('active', b.dataset.family === fam);
-      });
+    function renderFamilyDescription(fam) {
+      const paras = FAMILY_DESC[fam] || [];
+      familyDescEl.innerHTML = '';
+      for (const html of paras) {
+        const p = document.createElement('p');
+        p.innerHTML = html;      // trusted static content; <strong> allowed
+        familyDescEl.appendChild(p);
+      }
     }
 
     function enterFamilyView(fam) {
+      const resolvedFam = fam || familyOf(currentId) || 'sour';
       familyViewOn = true;
+      familyViewFam = resolvedFam;
+      // Instant changes — title swap, subtitle reserved blank, recipe/notes
+      // hidden via body class, description appears.
       document.body.classList.add('in-family-view');
       familyBtn.classList.add('active');
-      renderFamilyView(fam || familyOf(currentId) || 'sour');
+      titleEl.textContent = FAMILY_TITLES[resolvedFam] || 'Family';
+      familyEl.textContent = ' ';    // preserve layout space
+      renderFamilyDescription(resolvedFam);
+      renderTemplateLabels(resolvedFam);
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.family === resolvedFam);
+      });
+
+      // Template pie layered behind the drink pie; then fade drink pie out.
+      pieEl.querySelectorAll('svg.template-pie').forEach(el => el.remove());
+      const tplSvg = buildTemplatePie();
+      const drinkSvg = pieEl.querySelector('svg.drink-pie');
+      if (drinkSvg) {
+        pieEl.insertBefore(tplSvg, drinkSvg);
+        // kick the transition on the next frame so the browser registers the start state
+        requestAnimationFrame(() => { drinkSvg.style.opacity = '0'; });
+      } else {
+        pieEl.insertBefore(tplSvg, slotLabelsEl);
+      }
     }
 
     function exitFamilyView() {
       familyViewOn = false;
       document.body.classList.remove('in-family-view');
       familyBtn.classList.remove('active');
+      familyEl.textContent = '';          // renderDrink will repopulate
+      pieEl.querySelectorAll('svg.template-pie').forEach(el => el.remove());
       if (currentId) renderDrink(currentId);
     }
 
