@@ -142,34 +142,41 @@
   .pie-slice { stroke: var(--panel); stroke-width: 1.5; stroke-linejoin: round; transition: filter 0.15s; }
   .pie-guide { fill: none; stroke: #1f1f25; stroke-width: 1; }
 
-  /* slot-label overlay (plan 02-04) */
+  /* slot-label overlay (plan 02-04): fixed corners outside the pie */
   #slot-labels {
     position: absolute;
     inset: 0;
     pointer-events: none;
     opacity: 0;
     transition: opacity 0.15s;
+    overflow: visible;
   }
-  #slot-labels .slot-label {
+  #slot-labels .slot-group {
     position: absolute;
-    transform: translate(-50%, -50%);
-    font-family: var(--mono);
     white-space: nowrap;
     user-select: none;
+    font-family: var(--mono);
+    line-height: 1.25;
   }
-  #slot-labels .slot-label-ingredient {
-    font-size: 0.6rem;
-    letter-spacing: 0.04em;
-    font-weight: 500;
-    text-shadow: 0 1px 2px rgba(0,0,0,0.6);
-  }
-  #slot-labels .slot-label-outside {
+  #slot-labels .slot-group-tl { top: 10%;  right: 102%;  text-align: right; }
+  #slot-labels .slot-group-tr { top: 10%;  left:  102%;  text-align: left;  }
+  #slot-labels .slot-group-bl { bottom: 10%; right: 102%; text-align: right; }
+  #slot-labels .slot-group-br { bottom: 10%; left:  102%; text-align: left;  }
+  #slot-labels .sl-slot {
     font-size: 0.62rem;
     letter-spacing: 0.16em;
-    font-weight: 500;
     text-transform: uppercase;
     color: #a89e8c;
-    text-shadow: 0 1px 2px rgba(0,0,0,0.7);
+    margin-bottom: 3px;
+  }
+  #slot-labels .sl-ingredient {
+    font-size: 0.78rem;
+    letter-spacing: 0.02em;
+    color: #e8e0cc;
+  }
+  @media (min-width: 768px) and (max-width: 1180px) {
+    #slot-labels .sl-slot { font-size: 0.7rem; }
+    #slot-labels .sl-ingredient { font-size: 0.88rem; }
   }
 
   /* ============ icon row ============ */
@@ -472,36 +479,36 @@
       if (!slotLabelsOn) { box.style.opacity = '0'; return; }
       box.style.opacity = '1';
 
+      // Group wedges by slot so each corner shows one label + all ingredients
+      // that live in that slot (e.g. Aviation has violette + maraschino in TR).
       const wedges = wedgesFor(drink);
-      const seenSlots = new Set();
+      const bySlot = {};
+      const order = [];
       for (const w of wedges) {
-        const midBearing = (w.start + w.end) / 2;
-        const bucket = ING[w.ing]?.bucket || 'misc';
-        const hex = COLOR[bucket] || '#888888';
+        if (!bySlot[w.slot]) { bySlot[w.slot] = []; order.push(w.slot); }
+        bySlot[w.slot].push(w);
+      }
 
-        // Ingredient name INSIDE the wedge (one per wedge).
-        const ingLabel = ING[w.ing]?.label || w.ing;
-        const [ix, iy] = bearingToPoint(midBearing, PIE_R * 0.58);
-        const ingEl = document.createElement('span');
-        ingEl.className = 'slot-label slot-label-ingredient';
-        ingEl.textContent = ingLabel;
-        ingEl.style.color = labelColorForHex(hex);
-        ingEl.style.left = (ix / 220 * 100).toFixed(2) + '%';
-        ingEl.style.top  = (iy / 220 * 100).toFixed(2) + '%';
-        box.appendChild(ingEl);
+      const CORNERS = ['tl', 'tr', 'bl', 'br'];
+      for (const slot of order) {
+        if (!CORNERS.includes(slot)) continue;
+        const slotText = slotLabelFor(drink.id, slot);
+        const group = document.createElement('div');
+        group.className = 'slot-group slot-group-' + slot;
 
-        // Slot label OUTSIDE the pie (one per slot).
-        if (seenSlots.has(w.slot)) continue;
-        seenSlots.add(w.slot);
-        const text = slotLabelFor(drink.id, w.slot);
-        if (!text) continue;
-        const [sx, sy] = bearingToPoint(midBearing, PIE_R * 1.2);
-        const slotEl = document.createElement('span');
-        slotEl.className = 'slot-label slot-label-outside';
-        slotEl.textContent = text;
-        slotEl.style.left = (sx / 220 * 100).toFixed(2) + '%';
-        slotEl.style.top  = (sy / 220 * 100).toFixed(2) + '%';
-        box.appendChild(slotEl);
+        if (slotText) {
+          const s = document.createElement('div');
+          s.className = 'sl-slot';
+          s.textContent = slotText;
+          group.appendChild(s);
+        }
+        for (const w of bySlot[slot]) {
+          const ing = document.createElement('div');
+          ing.className = 'sl-ingredient';
+          ing.textContent = ING[w.ing]?.label || w.ing;
+          group.appendChild(ing);
+        }
+        box.appendChild(group);
       }
     }
 
