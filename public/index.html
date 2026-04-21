@@ -650,7 +650,7 @@ const stirredTree = {
         { id:'vieux_carre', swap:'split rye/cognac, + Bénédictine' },
       ]},
     ]},
-    { id:'_gin_sweet', label:'GIN + SWEET', isBranch:true, children: [
+    { id:'_gin_sweet', label:'GIN+SWEET', isBranch:true, children: [
       { id:'martinez', swap:'gin needs + maraschino to compensate', children: [
         { id:'vancouver', swap:'maraschino → Bénédictine' },
         { id:'bijou', swap:'maraschino → green Chartreuse (equal parts)' },
@@ -660,7 +660,7 @@ const stirredTree = {
         ]},
       ]},
     ]},
-    { id:'_gin_dry', label:'GIN + DRY', isBranch:true, children: [
+    { id:'_gin_dry', label:'GIN+DRY', isBranch:true, children: [
       { id:'martini', swap:'dry vermouth, orange bitters', children: [
         { id:'fifty_fifty_martini', swap:'equal parts gin/vermouth' },
         { id:'tuxedo', swap:'+ maraschino + absinthe' },
@@ -922,8 +922,13 @@ function renderCladogram(containerId, tree, familyColor, familyName) {
     if(n.isBranch){
       if(n.noLabel||n.passthrough) return;
 
-      const pR=n._parentId?(nodeMap[n._parentId]?.r||0):0;
-      const labelR=(pR+n.r)/2;
+      const rawPR = n._parentId ? (nodeMap[n._parentId]?.r || 0) : 0;
+      // For top-level spirit branches (parent is the root dot, pR≈0), center the
+      // label on the VISIBLE segment from the dot edge (r≈6) to this ring —
+      // otherwise the label optically hugs the dot.
+      const DOT_R = 6;
+      const pR = rawPR < DOT_R ? DOT_R : rawPR;
+      const labelR = (pR + n.r) / 2;
       // Label mode nudges the label RADIALLY (in/out) along the branch line, not angularly
       const radialOffset = params.labelPositions[n.id] || 0;
       const adjustedLabelR = labelR + radialOffset;
@@ -938,7 +943,22 @@ function renderCladogram(containerId, tree, familyColor, familyName) {
       let col=isDeg?'#8a7e6e':'#e8dfd0';
       if(n.citrusLabel&&n.lineColor===LEMON) col=LEMON;
       if(n.citrusLabel&&n.lineColor===LIME) col=LIME;
-      const fs=n.citrusLabel?'11':'13';
+      const fs = n.citrusLabel ? 11 : 13;
+
+      // Background rect to mask the edge line behind the text so open-counter
+      // letters like "L" don't read as "E". Monospace approx is good enough.
+      const charW = fs * 0.6 + fs * 0.1;            // glyph + letter-spacing
+      const textW = Math.max(0, n.label.length * charW - fs * 0.1);
+      const textH = fs;
+      const padX = 4, padY = 2;
+      const bg = document.createElementNS(NS,'rect');
+      bg.setAttribute('x', lx - textW/2 - padX);
+      bg.setAttribute('y', ly - textH/2 - padY);
+      bg.setAttribute('width',  textW + padX*2);
+      bg.setAttribute('height', textH + padY*2);
+      bg.setAttribute('fill', '#0a0a0a');
+      bg.setAttribute('transform', `rotate(${rot}, ${lx}, ${ly})`);
+      svg.appendChild(bg);
 
       const t=document.createElementNS(NS,'text');
       t.setAttribute('x',lx);
@@ -948,10 +968,6 @@ function renderCladogram(containerId, tree, familyColor, familyName) {
       t.setAttribute('font-weight','400');
       t.setAttribute('letter-spacing','0.1em');
       t.setAttribute('fill',col);
-      t.setAttribute('stroke','#0a0a0a');
-      t.setAttribute('stroke-width','5');
-      t.setAttribute('stroke-linejoin','round');
-      t.setAttribute('paint-order','stroke');
       t.setAttribute('dominant-baseline','middle');
       t.setAttribute('text-anchor','middle');
       t.setAttribute('transform',`rotate(${rot}, ${lx}, ${ly})`);
