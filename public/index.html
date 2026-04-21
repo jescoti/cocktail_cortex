@@ -340,18 +340,18 @@
     text-transform: uppercase;
     color: #a89e8c;
     background: transparent;
-    border: 1px solid #2a2620;
-    border-radius: 4px;
+    border: none;
     padding: 10px 16px;
     min-height: 44px;
     min-width: 44px;
     display: inline-flex; align-items: center; justify-content: center;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
-    transition: color 0.15s, border-color 0.15s;
+    transition: color 0.15s;
+    text-decoration: none;
   }
-  .bn-btn:hover, .bn-chip:hover { color: #e8e4dc; border-color: #3a352d; }
-  .bn-chip { font-size: 18px; letter-spacing: 0; padding: 8px 14px; }
+  .bn-btn:hover, .bn-chip:hover { color: #e8e4dc; }
+  .bn-chip { font-size: 36px; letter-spacing: 0; padding: 4px 10px; line-height: 1; }
   .bn-chip.bn-fav, .bn-chip[aria-label="Open favorites"] { color: #e6d670; }
   .bn-chip.bn-fav:hover, .bn-chip[aria-label="Open favorites"]:hover { color: #FFE347; }
   .bn-spacer { width: 80px; } /* visual balance for future right-slot */
@@ -477,8 +477,8 @@
 </div>
 <nav class="bottom-nav" id="bottomNav">
   <button type="button" class="bn-btn bn-recipes" id="bnRecipes">RECIPES</button>
+  <a class="bn-btn bn-family" id="bnFamily" href="#">FAMILY</a>
   <button type="button" class="bn-chip bn-fav-chip" id="bnFavChip" aria-label="Open favorites">★</button>
-  <div class="bn-spacer" aria-hidden="true"></div>
 </nav>
 <div class="site-footer">
   <!-- UI links retired this milestone per SHIP-07; /map/ remains reachable by URL -->
@@ -1152,10 +1152,33 @@ function showTooltip(key,swap,mx,my) {
 
 function positionTooltip(mx,my) {
   const tt=document.getElementById('tooltip');
-  let x=mx+18,y=my-8;
-  if(x+310>window.innerWidth)x=mx-320;
-  if(y+200>window.innerHeight)y=my-200;
-  if(y<8)y=8;
+  // Measure actual tooltip size. Make it temporarily visible to get real dims.
+  tt.style.visibility='hidden';
+  tt.style.left='0px'; tt.style.top='0px';
+  tt.classList.add('visible');
+  const rect = tt.getBoundingClientRect();
+  tt.classList.remove('visible');
+  tt.style.visibility='';
+  const W = rect.width  || 320;
+  const H = rect.height || 200;
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const PAD = 8;
+  let x, y;
+  if (vw < 600) {
+    // Narrow viewport (phone): center horizontally, place below tap if it fits, else above.
+    x = Math.max(PAD, Math.min(vw - W - PAD, (vw - W) / 2));
+    y = my + 20;
+    if (y + H > vh - PAD) y = my - H - 20;
+    if (y < PAD) y = Math.max(PAD, (vh - H) / 2);
+  } else {
+    // Desktop/tablet: anchor near tap with flip logic and clamping.
+    x = mx + 18;
+    if (x + W + PAD > vw) x = mx - W - 18;
+    if (x < PAD) x = PAD;
+    y = my - 8;
+    if (y + H + PAD > vh) y = vh - H - PAD;
+    if (y < PAD) y = PAD;
+  }
   tt.style.left=x+'px';
   tt.style.top=y+'px';
 }
@@ -1349,6 +1372,12 @@ function closeFavSheet() {
 }
 
 document.getElementById('bnFavChip').addEventListener('click', openFavSheet);
+
+document.getElementById('bnFamily').addEventListener('click', (e) => {
+  e.preventDefault();
+  const fam = document.querySelector('.tab-btn.active')?.dataset.tab || 'sour';
+  window.location.href = `recipe.html?view=family&family=${encodeURIComponent(fam)}`;
+});
 document.getElementById('favSheetClose').addEventListener('click', closeFavSheet);
 favOverlay.addEventListener('click', closeFavSheet);
 
