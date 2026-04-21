@@ -19,8 +19,8 @@ This guide covers deploying Cocktail Cartography to both production and staging 
 
 ### Prerequisites
 
-- SSH access to DreamHost (username: `jessec1000`)
-- DreamHost server: `iad1-shared-e1-34.dreamhost.com`
+- SSH access to DreamHost (username: `<your-username>`)
+- DreamHost server: `<your-dreamhost-host>`
 - Local `public/` directory with built static files
 
 ### Deployment Methods
@@ -29,7 +29,7 @@ This guide covers deploying Cocktail Cartography to both production and staging 
 
 ```bash
 # From project root
-./deploy.sh jessec1000 iad1-shared-e1-34.dreamhost.com
+./deploy.sh <your-username> <your-dreamhost-host>
 ```
 
 The script will:
@@ -42,19 +42,19 @@ The script will:
 
 ```bash
 # Deploy all files
-rsync -avz --delete public/ jessec1000@iad1-shared-e1-34.dreamhost.com:~/cocktail-cartography.com/
+rsync -avz --delete public/ <your-username>@<your-dreamhost-host>:~/cocktail-cartography.com/
 
 # Deploy only HTML updates
-rsync -avz public/*.html jessec1000@iad1-shared-e1-34.dreamhost.com:~/cocktail-cartography.com/
+rsync -avz public/*.html <your-username>@<your-dreamhost-host>:~/cocktail-cartography.com/
 
 # Deploy only data updates
-rsync -avz public/data/ jessec1000@iad1-shared-e1-34.dreamhost.com:~/cocktail-cartography.com/data/
+rsync -avz public/data/ <your-username>@<your-dreamhost-host>:~/cocktail-cartography.com/data/
 ```
 
 #### Method 3: FTP Upload
 
 1. Connect to DreamHost via FTP client (FileZilla, Cyberduck, etc.)
-2. Navigate to `/home/jessec1000/cocktail-cartography.com/`
+2. Navigate to `/home/<your-username>/cocktail-cartography.com/`
 3. Upload contents of `public/` directory
 4. Ensure file permissions are 644 for files, 755 for directories
 
@@ -77,7 +77,7 @@ cocktail-cartography.com/
 
 - **File Permissions:** Ensure JSON files are readable (644)
   ```bash
-  ssh jessec1000@iad1-shared-e1-34.dreamhost.com "chmod 644 cocktail-cartography.com/data/*.json"
+  ssh <your-username>@<your-dreamhost-host> "chmod 644 cocktail-cartography.com/data/*.json"
   ```
 
 - **SSL Certificate:** Let's Encrypt SSL is enabled via DreamHost panel
@@ -196,7 +196,7 @@ Then add CNAME record in your DNS:
 
 3. **Deploy to production:**
    ```bash
-   rsync -avz public/data/ jessec1000@iad1-shared-e1-34.dreamhost.com:~/cocktail-cartography.com/data/
+   rsync -avz public/data/ <your-username>@<your-dreamhost-host>:~/cocktail-cartography.com/data/
    ```
 
 ### File Locations
@@ -220,14 +220,14 @@ Then add CNAME record in your DNS:
 
 #### 403 Forbidden on JSON files
 ```bash
-ssh jessec1000@iad1-shared-e1-34.dreamhost.com
+ssh <your-username>@<your-dreamhost-host>
 chmod 644 cocktail-cartography.com/data/*.json
 ```
 
 #### SSH Connection Issues
 - Verify SSH key is added: `ssh-add -l`
 - Check SSH config: `~/.ssh/config`
-- Test connection: `ssh -v jessec1000@iad1-shared-e1-34.dreamhost.com`
+- Test connection: `ssh -v <your-username>@<your-dreamhost-host>`
 
 ### Staging (Fly.io)
 
@@ -255,7 +255,7 @@ fly apps restart cocktail-cartography
 ### Production Deployment Checklist
 
 - [ ] Test changes locally: `cd public && python3 -m http.server 8888`
-- [ ] Run deployment: `./deploy.sh jessec1000 iad1-shared-e1-34.dreamhost.com`
+- [ ] Run deployment: `./deploy.sh <your-username> <your-dreamhost-host>`
 - [ ] Verify site loads: https://cocktail-cartography.com
 - [ ] Check browser console for errors
 - [ ] Test ingredient filtering works
@@ -265,17 +265,17 @@ fly apps restart cocktail-cartography
 
 ```bash
 # Deploy to production
-./deploy.sh jessec1000 iad1-shared-e1-34.dreamhost.com
+./deploy.sh <your-username> <your-dreamhost-host>
 
 # Deploy to staging (Fly.io)
 fly deploy
 
 # Fix permissions on production
-ssh jessec1000@iad1-shared-e1-34.dreamhost.com "chmod -R 755 cocktail-cartography.com/"
-ssh jessec1000@iad1-shared-e1-34.dreamhost.com "chmod 644 cocktail-cartography.com/data/*.json"
+ssh <your-username>@<your-dreamhost-host> "chmod -R 755 cocktail-cartography.com/"
+ssh <your-username>@<your-dreamhost-host> "chmod 644 cocktail-cartography.com/data/*.json"
 
 # View production files
-ssh jessec1000@iad1-shared-e1-34.dreamhost.com "ls -la cocktail-cartography.com/"
+ssh <your-username>@<your-dreamhost-host> "ls -la cocktail-cartography.com/"
 
 # Local testing
 cd public && python3 -m http.server 8888

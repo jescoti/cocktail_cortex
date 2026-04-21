@@ -1,8 +1,22 @@
 # Cocktail Cartography
 
-An interactive clustering visualization of 102 classic cocktails, using UMAP dimensionality reduction to explore how different ways of representing a cocktail's character produce different — and sometimes surprising — groupings.
+**→ [cocktail-cartography.com](https://cocktail-cartography.com)**
 
-The viz runs locally: `python -m http.server 8000` → [http://localhost:8000/viz/index.html](http://localhost:8000/viz/index.html)
+The site is the project. Two family trees — one for sours, one for stirred drinks — that show how the classic canon descends from a handful of root templates. Tap a drink to see its recipe, its parent, its siblings, and the small substitutions that separate them.
+
+That's the main thing. Start there.
+
+---
+
+## The detour: UMAP mapping
+
+Before the family-tree site existed, this repo was an experiment in a different direction: hand-encoding a flavor profile for every ingredient, turning each recipe into a vector, and running UMAP to see what clusters emerged. Four different vectorization strategies, an aligned-UMAP slider to interpolate between structure and flavor, per-strategy nearest-neighbor lists, tau-swept softmax variants — the works.
+
+It was genuinely fun to build, and some of the findings are interesting if you already think about cocktails that way. But when I put the map in front of people who weren't... me, it didn't land. A 2D scatter plot with colored dots doesn't answer the question most people actually have, which is *"what is this drink, and what's it related to?"* The family-tree view does answer that, which is why it became the site.
+
+The map still runs — `public/map/` on the deployed site, `viz/index.html` locally. It's a decent artifact of a decent question ("can we learn cocktail taxonomy from pure flavor-vectors?") with a mixed answer: the clusters are real, but the human-legible structure of the canon is more about lineage and substitution than about flavor similarity, and trees express lineage better than scatter plots express it.
+
+The rest of this README is technical notes on the mapping work, kept for anyone curious about what was tried.
 
 ---
 
@@ -10,7 +24,7 @@ The viz runs locally: `python -m http.server 8000` → [http://localhost:8000/vi
 
 ### The Data
 
-**102 cocktails** drawn from classic canon (Cocktail Codex families, Death & Co, and related sources). Each recipe encodes:
+**102 cocktails** drawn from classic canon. Each recipe encodes:
 - Ingredients with volumes (ml) and functional roles (`base`, `modifier`, `sweetener`, `citrus`, `accent`, `seasoning`)
 - Method (`stirred`, `shaken`, `built`)
 - Service (`up`, `on_ice`, `either`)
@@ -68,7 +82,7 @@ Treats a cocktail as **grammar** rather than flavor. Each of 4 functional slots 
 
 Ingredients within a slot are volume-weighted and summed within that slot only. The 4 sub-vectors are concatenated to form the full 60-dim representation.
 
-This means two drinks can have very similar flavors but land far apart if those flavors come from different structural positions — and vice versa. The Negroni and Americano are an instructive example: they cluster together here precisely because campari plays the `accent` role in both. However, whenthe Americano recipe was initially composed with campari as `base`, it produced a significant distance between two otherwise similar drinks. Correcting this collapsed the distance to 0.87 in UMAP space, but the impact of this small change illustrates the brittleness of this method.
+This means two drinks can have very similar flavors but land far apart if those flavors come from different structural positions — and vice versa. The Negroni and Americano are an instructive example: they cluster together here precisely because campari plays the `accent` role in both. However, when the Americano recipe was initially composed with campari as `base`, it produced a significant distance between two otherwise similar drinks. Correcting this collapsed the distance to 0.87 in UMAP space, but the impact of this small change illustrates the brittleness of this method.
 
 #### 4. PERCEPTUAL (15-dim)
 A modified BLEND that **down-weights neutral filler ingredients** and **amplifies the most intense components**. A `punch_weight` parameter (0.4) re-balances contributions by flavor intensity rather than pure volume. This gives more influence to high-proof, bold-flavored accents relative to large-volume but neutral components like soda water or ice-diluted juice.
@@ -176,6 +190,8 @@ The most influential human framework for organizing cocktails is the **Cocktail 
 
 The Codex taxonomy is fundamentally **structural** — it's about ratios and roles, not flavors. A Negroni is a Martini because it's spirit + aromatized wine + modifier in roughly 1:1:1, regardless of whether it tastes anything like a gin Martini.
 
+(This framing is also what pushed the project toward the family-tree site: the Codex-style lineage view is more legible to humans than any of our flavor-based embeddings turned out to be.)
+
 #### What BLEND captures well
 The flavor-only strategy organizes drinks by **what they actually taste like**. It does a good job of pulling together drinks that are genuinely similar to drink:
 
@@ -219,7 +235,7 @@ The perceptual view also shows the sharpest gin-versus-whiskey-versus-rum separa
 
 **Seasoning ingredients (bitters, absinthe rinses)** — Modeled at a fixed low weight (0.02 × total volume) with `ml=None` in the data. This is a reasonable proxy but inaccurate: the aromatic intensity of 2 dashes of Peychaud's bitters in a Sazerac is not the same as 2 dashes of angostura in a Manhattan. Bitters express differently depending on dilution and base spirit chemistry.
 
-**Equal-parts cocktails** — The Last Word, Final Ward, Naked & Famous, and Paper Plane (all equal-parts templates) share a structural trait that none of our strategies explicitly capture: every slot has equal weight. They end up distributed across different clusters depending on their flavor profiles, when a bartender would recognize them as the same structural template. A 4-way equal-parts slot as a distinct strategy dimension could be interesting. 
+**Equal-parts cocktails** — The Last Word, Final Ward, Naked & Famous, and Paper Plane (all equal-parts templates) share a structural trait that none of our strategies explicitly capture: every slot has equal weight. They end up distributed across different clusters depending on their flavor profiles, when a bartender would recognize them as the same structural template. A 4-way equal-parts slot as a distinct strategy dimension could be interesting.
 
 ---
 
@@ -336,6 +352,8 @@ The current strategies capture (1) weakly (via ingredient flavor profiles), (2) 
 
 The most impactful missing addition would be **ABV as an explicit feature dimension**, since proof level is one of the first things both experienced drinkers and bartenders use to navigate preference.
 
+The deeper lesson from this whole exercise, though, is the one that pointed toward the family-tree site: humans don't navigate cocktails as points in a flavor-space. They navigate them as lineages — *this drink is a version of that drink, with one thing swapped*. A map is the wrong primitive for that; a tree is the right one.
+
 ---
 
 ## Setup
@@ -363,7 +381,7 @@ cd public && python3 -m http.server 8888
 # → open http://localhost:8888
 
 # Deploy to DreamHost via rsync
-./deploy.sh jessec1000 cocktail-cartography.com
+./deploy.sh <your-username> cocktail-cartography.com
 ```
 
 See [docs/DEPLOYMENT-GUIDE.md](docs/DEPLOYMENT-GUIDE.md) for the full deploy process, domain configuration, and troubleshooting.
@@ -373,6 +391,10 @@ See [docs/DEPLOYMENT-GUIDE.md](docs/DEPLOYMENT-GUIDE.md) for the full deploy pro
 ## Files
 
 ```
+public/
+  index.html          ← the site: two family-tree views (sours, stirred)
+  recipe.html         ← per-recipe drill-in
+  map/                ← the UMAP detour, deployed alongside the main site
 data/
   ingredients.xlsx    ← source of truth for flavor profiles
   ingredients.csv     ← exported from xlsx
@@ -383,7 +405,7 @@ scripts/
   build_embeddings.py ← builds embeddings.json from the data files
   export_ingredients.py ← exports xlsx → csv
 viz/
-  index.html          ← self-contained D3 v7 visualization
+  index.html          ← self-contained D3 v7 UMAP visualization (the detour)
 loaders.py            ← shared data loading utilities
 utils.py              ← shared flavor vector utilities
 ```

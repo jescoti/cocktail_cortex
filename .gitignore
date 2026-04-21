@@ -24,6 +24,12 @@ coverage/
 # Local Claude state
 .claude/
 
+# GSD planning artifacts — keep local, not public
+.planning/
+qa.md
+viz/ingredient-pie/qa.md
+viz/ingredient-pie/screenshots-issues-mockups/
+
 # Admin scratch / Fly volume local copies
 temp_palette.json
 data/palette.json
