@@ -20,7 +20,7 @@
     --panel: #181613;
     --rule: #2a2620;
     --ink: #e8e4dc;
-    --muted: #7a7268;
+    --muted: #a89e8c;
     --ml-num: #e6d670; /* bumped from #d4c45a per Plan §9 yellow brightness bump */
     --mono: 'JetBrains Mono', monospace;
     --serif: 'Playfair Display', serif;
@@ -88,7 +88,7 @@
   .tab-btn {
     background: transparent; border: none; padding: 14px 32px;
     font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.18em;
-    text-transform: uppercase; color: #8a8078; cursor: pointer;
+    text-transform: uppercase; color: #b0a898; cursor: pointer;
     border-bottom: 2px solid transparent;
     transition: color 0.15s, border-color 0.15s;
     -webkit-tap-highlight-color: transparent;
@@ -238,7 +238,7 @@
     max-width: 100%;
   }
   .rc-role {
-    font-size: 10px;
+    font-size: 11px;
     text-transform: uppercase;
     color: var(--muted);
     letter-spacing: 0.1em;
@@ -246,30 +246,33 @@
     white-space: nowrap;
   }
   .rc-name {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--ink);
     font-family: var(--sans);
     white-space: nowrap;
   }
   .rc-amt {
-    font-size: 12px;
+    font-size: 13px;
     font-family: var(--mono);
     color: var(--ml-num);
     white-space: nowrap;
     text-align: end;
   }
-  .rc-extra.rc-role, .rc-extra.rc-name, .rc-extra.rc-amt { opacity: 0.78; }
-  .rc-garnish.rc-role, .rc-garnish.rc-name, .rc-garnish.rc-amt { opacity: 0.78; }
+  .rc-extra.rc-role, .rc-extra.rc-name, .rc-extra.rc-amt { opacity: 0.9; }
+  .rc-garnish.rc-role, .rc-garnish.rc-name, .rc-garnish.rc-amt { opacity: 0.9; }
 
   .rc-name.clickable { cursor: pointer; }
   .rc-name.clickable:hover { text-decoration: underline; }
 
   .method-row {
     padding: 14px 0 0;
-    font-size: 14px;
+    font-size: 15px;
     color: var(--ink);
     font-family: var(--sans);
     line-height: 1.5;
+    text-align: center;
+    max-width: 440px;
+    margin: 0 auto;
   }
   /* ============ per-cocktail commentary (Plan 05-05) ============ */
   #recipe-commentary {
@@ -277,9 +280,9 @@
     padding-top: 20px;
     border-top: 1px solid var(--rule);
     font-family: var(--sans);
-    font-size: 14.5px;
+    font-size: 15.5px;
     line-height: 1.6;
-    color: #c4b9a3;
+    color: #d6cdb8;
   }
   #recipe-commentary[hidden] { display: none; }
   #recipe-commentary .rc-header {
@@ -324,7 +327,7 @@
   /* ============ iPad tablet layout (Plan 05-04) ============ */
   @media (min-width: 768px) and (max-width: 1180px) {
     body {
-      padding-bottom: 24px;           /* reserve space under the floating band */
+      padding-bottom: 140px;          /* clear the fixed bottom-nav band */
     }
     main#recipe-root {
       max-width: 680px;               /* up from 520 */

@@ -8,6 +8,12 @@ const sourTree = {
   id:'_root', isRoot:true,
   children: [
     { id:'_gin', label:'GIN', isBranch:true, children: [
+      { id:'_gin_lime', label:'LIME', isBranch:true, citrusLabel:true, lineColor:LIME, children: [
+        { id:'gimlet', swap:'the basic', children: [
+          { id:'southside', swap:'+ mint' },
+          { id:'last_word', swap:'simple → maraschino, + green Chartreuse' },
+        ]},
+      ]},
       { id:'_gin_lemon', label:'LEMON', isBranch:true, citrusLabel:true, lineColor:LEMON, children: [
         { id:'gin_sour', swap:'the basic', children: [
           { id:'bees_knees', swap:'simple → honey syrup' },
@@ -17,12 +23,6 @@ const sourTree = {
             { id:'corpse_reviver_2', swap:'+ Cocchi Americano, + absinthe rinse' },
           ]},
           { id:'army_navy', swap:'simple → orgeat' },
-        ]},
-      ]},
-      { id:'_gin_lime', label:'LIME', isBranch:true, citrusLabel:true, lineColor:LIME, children: [
-        { id:'gimlet', swap:'the basic', children: [
-          { id:'southside', swap:'+ mint' },
-          { id:'last_word', swap:'simple → maraschino, + green Chartreuse' },
         ]},
       ]},
     ]},
@@ -194,7 +194,7 @@ export const RECIPES = {
             tl:{ing:'lime_juice',ml:23,role:'Sour'},
             tr:[{ing:'simple_syrup',ml:15,role:'Sweetener'}] },
     externals:[], garnish:[{type:'mint',label:'Mint sprig (slap & drop)'}],
-    method:'Muddle a few mint leaves with simple, then shake with everything else. Fine-strain.' },
+    method:'Lightly shake the mint with the sweetener before adding the rest of the ingredients and ice — aromatic oils without bitter chlorophyll. Fine-strain.' },
 
   last_word: { name:'Last Word', family:'sour', unit_ml:30,
     slots:{ bl:{ing:'gin',ml:30,role:'Base'},
@@ -212,7 +212,7 @@ export const RECIPES = {
             tr:[{ing:'simple_syrup',ml:23,role:'Sweetener'}] },
     externals:[{ing:'egg_white',note:'optional',role:'Extra'}],
     garnish:[{type:'cherry',label:'Brandied cherry'},{type:'twist_orange',label:'Orange twist'}],
-    method:'Dry-shake (if egg), then shake with ice. Fine-strain.' },
+    method:'Shake hard. If using egg white, dry-shake first without ice. Fine-strain. Foaming cream or aquafaba also work as substitutes for the egg.' },
 
   gold_rush: { name:'Gold Rush', family:'sour',
     slots:{ bl:{ing:'bourbon',ml:60,role:'Base'},
@@ -309,9 +309,11 @@ export const RECIPES = {
   manhattan: { name:'Manhattan', family:'stirred', unit_ml:30,
     slots:{ bl:{ing:'rye_whiskey',ml:60,role:'Base'},
             tl:{ing:'sweet_vermouth',ml:30,role:'Anchor'} },
-    externals:[{ing:'angostura_bitters',note:'2 dashes',role:'Seasoning'}],
+    externals:[{ing:'angostura_bitters',note:'2 dashes',role:'Seasoning'},
+               {ing:'maraschino',note:'bar spoon (5–10 ml)',role:'Accent'}],
     garnish:[{type:'cherry',label:'Brandied cherry'}],
-    method:'Stir with ice, strain into a coupe.' },
+    method:'Stir with ice, strain into a coupe.',
+    note:'Maraschino is a bar-spoon accent — enough to round out the vermouth and bridge the cherry garnish into the drink, not enough to taste as "maraschino".' },
 
   perfect_manhattan: { name:'Perfect Manhattan', family:'stirred', unit_ml:30,
     slots:{ bl:{ing:'rye_whiskey',ml:60,role:'Base'},
@@ -506,7 +508,7 @@ export const RECIPES = {
     externals:[{ing:'absinthe',note:'rinse',role:'Extra'},
                {ing:'peychauds_bitters',note:'3 dashes',role:'Seasoning'}],
     garnish:[{type:'twist_lemon',label:'Lemon twist, expressed, discarded'}],
-    method:'Rinse a rocks glass with absinthe. Stir the rest, strain in. No ice in the final glass.' },
+    method:'Rinse a rocks glass with absinthe — coat it, dump the excess. Build the drink in a second glass, stir, strain into the rinsed glass. No ice in the final glass. Lemon twist expressed and discarded.' },
 
   // add each `id` key above also under a `.id` field for downstream convenience
 };

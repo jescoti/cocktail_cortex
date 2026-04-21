@@ -1,184 +1,297 @@
 // public/assets/commentary.js
-// Per-cocktail commentary extracted from public/map/About-*.md (2026-04-20).
-// Source files (read-only, do not modify):
-//   - About-COCKTAIL_NERD.md
-//   - About-CURIOUS.md
-//   - About-COCKTAIL_DATA_NERD.md
-//   - About-DATA_NERD.md
-// Paragraphs are verbatim or lightly edited from those files for standalone
-// readability (minor edits drop cross-references like "see figure N" or
-// "in the viz above"). No net-new copy was written.
-// Cocktails with no usable prose in those files are intentionally omitted —
-// recipe.html hides the commentary section when lookup returns undefined.
+// Per-cocktail commentary. Source of truth lives in commentary-draft.md.
+// Rules applied in this bake:
+//   - No recipe recap (the recipe card sits right above this section in the UI).
+//   - Prep instructions go in the method field in cocktails.js, not here.
+//   - Fix outright typos but preserve the user's voice and any
+//     edge-of-grammatical constructions.
 
 export const COMMENTARY = {
   /* key: cocktail id (must match drink.id from cocktails.js) */
   /* value: { paragraphs: string[] } */
 
-  daiquiri: {
-    paragraphs: [
-      "60ml white rum / 22.5ml lime / 15ml simple syrup (~4:1.5:1), shaken and served up — the archetype for the sour template. Some prefer 2:1:1 for a sharper drink.",
-      "In flavor-profile clustering, Daiquiri sits with Mojito (basically a Daiquiri with mint), Caipirinha (cachaça instead of rum), Hemingway Daiquiri, and Pisco Sour — the refreshing, lime-forward cluster."
-    ]
-  },
-
-  margarita: {
-    paragraphs: [
-      "60ml tequila, 30ml lime juice, 30ml Cointreau (orange liqueur). Shaken, served up or on ice with a salt rim.",
-      "Along with Daiquiri and Whiskey Sour, Margarita is one of the classic simple sours that clusters reliably across every grouping strategy — base spirit + citrus + sweetener is unambiguous cocktail grammar."
-    ]
-  },
-
   manhattan: {
     paragraphs: [
-      "60ml rye whiskey, 30ml sweet vermouth, bitters. Stirred, served up with a cherry.",
-      "The Manhattan family — Manhattan, Rob Roy (same drink with scotch instead of rye), Perfect Manhattan — stays coherent across every view. These are unambiguous classics that define their category: rye + sweet vermouth stirred drinks, grouping with Remember the Maine, Greenpoint, and Little Italy."
-    ]
-  },
-
-  rob_roy: {
-    paragraphs: [
-      "Rob Roy is the Manhattan made with scotch instead of rye whiskey. It stays tightly grouped with the rest of the Manhattan family across every clustering strategy — the base spirit swap doesn't change the drink's fundamental grammar or flavor envelope enough to pull it out of the cluster."
-    ]
-  },
-
-  perfect_manhattan: {
-    paragraphs: [
-      "A Perfect Manhattan splits the vermouth between sweet and dry, rather than going all sweet. The Manhattan family — Manhattan, Rob Roy, Perfect Manhattan — stays coherent (Δ < 0.6) across every strategy; these drinks occupy unambiguous positions in cocktail space regardless of feature representation."
+      "The Manhattan is the namesake of the stirred-whiskey family — the drink the rest of the branch is defined against.",
+      "A good Manhattan wants a bar spoon (5–10 ml) of maraschino liqueur: too little to show up as \"maraschino\" but enough to round out the vermouth and bridge the cherry garnish back into the drink. Think of it as seasoning, not a fourth ingredient.",
+      "Every other drink on the rye branch is a Manhattan with one thing swapped: dry vermouth added (Perfect), dry instead of sweet plus maraschino (Brooklyn), Averna in place of vermouth (Black Manhattan), a float of yellow Chartreuse (Greenpoint), Bénédictine instead of vermouth (Monte Carlo), or cognac sharing the base (Vieux Carré)."
     ]
   },
 
   martini: {
     paragraphs: [
-      "75ml gin, 15ml dry vermouth, orange bitters (5:1 ratio, served up) — the classic midcentury proportions. Modern 'dry' Martinis can run 10:1 or even higher.",
-      "The Martini family (Martini, Fifty-Fifty, Vesper) always clusters together, with Δ < 0.5 across every grouping strategy. These are stable cores — unambiguous classics that define their category."
-    ]
-  },
-
-  negroni: {
-    paragraphs: [
-      "30ml gin / 30ml sweet vermouth / 30ml Campari — equal parts, stirred, served on ice with an orange twist. The equal-parts ratio is key to the drink; some bartenders do 1.25:1:1 to let the gin lead.",
-      "In grammar (role-slot) clustering, Negroni sits with Boulevardier, Old Pal, Mezcal Negroni, and White Negroni — all equal-parts 'base + modifier + accent' templates. But it and Manhattan don't cluster together in flavor view, even though they're structurally similar (spirit + aromatized wine + modifier), because one is bitter and herbaceous and the other is sweet and whiskey-forward."
-    ]
-  },
-
-  boulevardier: {
-    paragraphs: [
-      "Boulevardier is a Negroni made with bourbon instead of gin — whiskey, sweet vermouth, Campari in equal parts.",
-      "It's one of the great 'travelers': in structure view it sits with Negronis (same grammar), but in pure-flavor view it drifts toward whiskey-vermouth drinks and Old Fashioneds. It occupies the boundary between bitter aperitivo territory and Manhattan-land."
-    ]
-  },
-
-  mezcal_negroni: {
-    paragraphs: [
-      "The Mezcal Negroni swaps gin for mezcal but keeps the equal-parts Negroni template. In grammar clustering it stays with Negroni, Boulevardier, Old Pal, and White Negroni — all 'base spirit + vermouth + bitter accent' in equal parts."
-    ]
-  },
-
-  aviation: {
-    paragraphs: [
-      "Gin, lemon, maraschino cherry liqueur, crème de violette.",
-      "Aviation is a classic 'traveler': in perceptual (intensity-weighted) view, the maraschino dominates and it groups with Last Word and Hemingway Daiquiri. In volume-weighted flavor view, the gin takes over and it becomes just another gin sour."
-    ]
-  },
-
-  last_word: {
-    paragraphs: [
-      "22.5ml each of gin, lime, maraschino, and green Chartreuse. Equal parts, shaken, served up.",
-      "Zero wiggle room on the ratio — it's definitionally equal parts. Along with Final Ward, Naked & Famous, Paper Plane, and Corpse Reviver #2, Last Word is one of the canonical equal-parts templates. Surprisingly balanced despite the intense Chartreuse."
-    ]
-  },
-
-  paper_plane: {
-    paragraphs: [
-      "22.5ml each of bourbon, lemon juice, Aperol, and Amaro Nonino. Another equal-parts drink, shaken and served up. A modern classic.",
-      "Paper Plane sits in the equal-parts template family with Last Word, Final Ward, Naked & Famous, and Corpse Reviver #2 — bartenders recognize this as a distinct structural category even when the flavor profiles spread widely."
-    ]
-  },
-
-  corpse_reviver_2: {
-    paragraphs: [
-      "Equal parts gin, lemon, Cointreau, and Lillet, with an absinthe rinse.",
-      "In intensity view, the absinthe rinse pulls it toward licorice and anise drinks. In grammar view, it clusters with other equal-parts templates. In pure flavor view, it's basically a gin sour. Each interpretation is defensible — it genuinely occupies the interesting space between categories."
-    ]
-  },
-
-  gin_sour: {
-    paragraphs: [
-      "The gin sour is the archetype at the center of the sour family: base spirit + citrus + sweetener. All the sours — Daiquiri, Whiskey Sour, Margarita, and the rest — cluster together in grammar view because they share this structure, regardless of which spirit or citrus fills the slots."
-    ]
-  },
-
-  whiskey_sour: {
-    paragraphs: [
-      "60ml bourbon, 22.5ml lemon juice, 15ml simple syrup. Shaken, served up or on ice.",
-      "Whiskey Sour is one of the simple sours — Daiquiri, Whiskey Sour, Margarita — that clusters reliably across every strategy (Δ < 0.7). The grammar is unambiguous: base + citrus + sweetener."
-    ]
-  },
-
-  gimlet: {
-    paragraphs: [
-      "60ml gin, 22.5ml lime juice, 15ml simple syrup. Shaken, served up. Basically a gin Daiquiri.",
-      "Gimlet is one of the stable cores of cocktail space — alongside Daiquiri and Margarita, it clusters reliably no matter which strategy you use. The base-plus-citrus-plus-sweetener grammar is about as unambiguous as cocktails get."
-    ]
-  },
-
-  old_fashioned: {
-    paragraphs: [
-      "60ml bourbon, 7.5ml demerara syrup, Angostura bitters. Built in the glass over ice, with an orange twist. Sugar cube vs. syrup is an eternal debate.",
-      "In the flavor view Boulevardier drifts toward Old Fashioned territory as you move from structure to flavor — they share the whiskey core even though their grammars differ."
-    ]
-  },
-
-  sazerac: {
-    paragraphs: [
-      "Whiskey, sugar, bitters, with an absinthe rinse — just a few drops coating the glass.",
-      "In intensity-weighted clustering the absinthe rinse gets outsized influence — even a couple of milliliters pulls Sazerac toward anise-flavored drinks, because the model takes the strongest value each ingredient contributes to each flavor dimension before blending with the volume-weighted average."
-    ]
-  },
-
-  division_bell: {
-    paragraphs: [
-      "Mezcal + Aperol + maraschino — a high-drift cocktail (Δ = 3.1) whose position changes dramatically depending on which feature representation you use. It creates a multi-intensity conflict: mezcal pulls it one way in perceptual view, the equal-parts grammar pulls it another way in role-slot, and the flavor profile sends it somewhere else entirely.",
-      "High-drift cocktails like Division Bell occupy the interesting boundaries between flavor families and structural templates. It's a well-defined recipe — which cluster it belongs to just depends on your definition of similarity."
-    ]
-  },
-
-  mezcal_sour: {
-    paragraphs: [
-      "A mezcal-based sour follows the canonical 'base + citrus + sweetener' template, but the smoke character of mezcal pulls it toward smoky drinks in intensity-weighted clustering. In role-slot view, it sits with the rest of the sour family."
-    ]
-  },
-
-  brooklyn: {
-    paragraphs: [
-      "Brooklyn is one of the high-drift cocktails (Δ = 3.4) — the combination of dry vermouth plus a maraschino accent creates a unique grammar that doesn't sit comfortably in either the Manhattan or Martini cluster. Its position moves significantly between flavor-based and role-based views."
-    ]
-  },
-
-  black_manhattan: {
-    paragraphs: [
-      "The Black Manhattan swaps Averna (an Italian amaro) for sweet vermouth in an otherwise standard Manhattan. In grammar clustering, the Manhattan variants — Rob Roy with scotch, Black Manhattan with Averna — stay together because the role structure is preserved even as the modifier ingredient changes."
+      "The root of the gin-and-dry-vermouth branch.",
+      "5:1 is the classic midcentury ratio, but with modern vermouths actually having a flavor worth experiencing, we recommend a 2:1 ratio to give the vermouth more room to play."
     ]
   },
 
   martinez: {
     paragraphs: [
-      "Old tom gin, sweet vermouth, maraschino, and bitters.",
-      "Martinez is a classic in-between drink. In flavor view with the structure slider it moves between Negroni-land and Martini-land depending on whether you weight structure or flavor. In grammar view, the maraschino-as-accent makes its structure look more like Negroni than Martini, even though bartenders think of Martinez as a proto-Martini."
+      "The Martinez is the gin branch of the Manhattan family, and the bridge to the Negroni. Because gin is drier than rye, the maraschino compensates, also adding nuttiness to balance the drink.",
+      "The recipe calls for old tom gin, which is sweeter and lower ABV than other gins. However, the Martinez is great with any style of gin, just nudge up the sweetness to accommodate.",
+      "And don't be afraid to experiment with swapping any amaro for the sweet vermouth. At the extreme, you'll wind up with something closer to a Negroni, but there's a whole spectrum of flavor in between."
+    ]
+  },
+
+  negroni: {
+    paragraphs: [
+      "Equal parts is the whole drink; some bartenders push it to 1.25:1:1 to let the gin lead, but any further and you've stopped making a Negroni. The Boulevardier (bourbon in place of gin) and Mezcal Negroni (mezcal in place of gin) are one-swap descendants."
+    ]
+  },
+
+  daiquiri: {
+    paragraphs: [
+      "Ratios vary — roughly 2:0.75:0.5, or 1:1:1 for a fruitier take.",
+      "This is the archetype of the sour template: base spirit + citrus + sweetener, shaken, up. Every other sour on the tree is a Daiquiri whose spirit, citrus, or sweetener has been swapped for something else."
+    ]
+  },
+
+  margarita: {
+    paragraphs: [
+      "On this tree, Tommy's Margarita (agave syrup in place of Cointreau) is the parent and the Margarita is the one-swap child — the agave-to-orange-liqueur direction is a later move, even though the name has since eclipsed it."
+    ]
+  },
+
+  whiskey_sour: {
+    paragraphs: [
+      "The namesake of the whiskey-sour branch. Gold Rush (honey instead of simple), Paper Plane (Aperol + Amaro Nonino in place of the syrup), and Final Ward (rye + green Chartreuse) all descend from here."
+    ]
+  },
+
+  gin_sour: {
+    paragraphs: [
+      "The cleanest expression of \"base + citrus + sweetener\" with juniper at the center.",
+      "Bee's Knees swaps the simple for honey syrup, Fitzgerald adds bitters, White Lady swaps the simple for Cointreau, and the Army & Navy uses orgeat — all one-step variations."
+    ]
+  },
+
+  gimlet: {
+    paragraphs: [
+      "Effectively a gin Daiquiri. Southside adds mint; Last Word takes the sweetener all the way to equal parts maraschino and green Chartreuse."
+    ]
+  },
+
+  sidecar: {
+    paragraphs: [
+      "The whole cognac branch of the sour family in one drink. Champs-Élysées is what you get when you swap the Cointreau for yellow Chartreuse and add a splash of simple."
+    ]
+  },
+
+  rob_roy: {
+    paragraphs: [
+      "A Manhattan made with scotch. The scotch introduces a different kind of smoke and grain — the drink holds its shape, but the edges feel longer and softer. Bobby Burns is the one-step descendant: add Bénédictine."
+    ]
+  },
+
+  old_fashioned: {
+    paragraphs: [
+      "The Old Fashioned sits off to the side of the stirred tree as a \"degenerate Manhattan\" — what you get when you collapse the vermouth down to sugar. The family is redeemed by the Oaxaca Old Fashioned, which swaps in reposado with a mezcal modifier and agave syrup; Sazerac replaces bourbon with rye, Angostura with Peychaud's, and adds an absinthe rinse.",
+      "Sugar cube vs. demerara syrup is an eternal debate. Syrup dissolves evenly; the cube is traditional and gives you something to stir against while you wait."
+    ]
+  },
+
+  bees_knees: {
+    paragraphs: [
+      "Gin sour with honey syrup instead of simple. The honey gives the drink a floral, slightly funky roundness. It's much better with barrel-aged gin than on a bright London dry."
+    ]
+  },
+
+  fitzgerald: {
+    paragraphs: [
+      "Gin sour plus a couple dashes of Angostura. The bitters anchor what's otherwise a very pale drink — a useful pattern whenever you want a gin sour to taste more like a cocktail than a lemonade."
+    ]
+  },
+
+  white_lady: {
+    paragraphs: [
+      "Gin sour with Cointreau swapping in for simple syrup. Triple sec brings its own bitterness and orange oils, so the drink reads spicier and more complex. The direct ancestor of Aviation (add violette, swap Cointreau for maraschino) and Corpse Reviver #2 (add Cocchi Americano, add an absinthe rinse)."
+    ]
+  },
+
+  aviation: {
+    paragraphs: [
+      "Gin, lemon, maraschino, and crème de violette — the violette brings the color and the maraschino brings the cherry-almond character. Use the violette sparingly; a heavy pour turns it into a floral candy."
+    ]
+  },
+
+  corpse_reviver_2: {
+    paragraphs: [
+      "Equal parts gin, lemon, Cointreau, and Cocchi Americano (Lillet Blanc's more bracing cousin), with an absinthe rinse. Punches above its weight — the name isn't wrong."
+    ]
+  },
+
+  army_navy: {
+    paragraphs: [
+      "Gin, lemon, orgeat. The almond syrup gives the drink a nutty sweetness that balances lemon surprisingly well, and the drink is a nice alternative when you want a sour without the sharpness of simple or honey. Play with bitters to make this unique. We like a heavy hand with galangal bitters."
+    ]
+  },
+
+  southside: {
+    paragraphs: [
+      "Gimlet with mint."
+    ]
+  },
+
+  last_word: {
+    paragraphs: [
+      "Given the scarcity of green Chartreuse these days, there are many great herbal liqueurs that make for a great drink. The Chartreuse and maraschino round each other off into something surprisingly harmonious.",
+      "A note: the equal-parts ratio should be taken as a starting point. Taste and adjust as your lime juice demands. Our recipe follows Little Branch NYC's method of splitting the maraschino with simple syrup."
+    ]
+  },
+
+  gold_rush: {
+    paragraphs: [
+      "Whiskey sour with honey syrup. Bourbon and honey belong together — keep this one in rotation if you have a decent bourbon and good honey."
+    ]
+  },
+
+  paper_plane: {
+    paragraphs: [
+      "A modern classic that works because Aperol and Nonino cover two different registers of \"bittersweet.\""
+    ]
+  },
+
+  final_ward: {
+    paragraphs: [
+      "A Last Word with rye and lemon in place of gin and lime. Same equal-parts geometry, different register — darker and spicier."
+    ]
+  },
+
+  champs_elysees: {
+    paragraphs: [
+      "Sidecar with yellow Chartreuse instead of Cointreau, plus a splash of simple. Softer and herbal where the Sidecar is bright and citrus-forward."
+    ]
+  },
+
+  tommys_margarita: {
+    paragraphs: [
+      "The \"clean\" Margarita — no orange liqueur, nothing sweet except the agave. Use good tequila; there's nowhere to hide."
+    ]
+  },
+
+  mezcal_sour: {
+    paragraphs: [
+      "Depending on the mezcal, this ranges from \"gently smoky sour\" to \"campfire in a glass.\" Egg white optional but helps balance the smoke."
+    ]
+  },
+
+  naked_and_famous: {
+    paragraphs: [
+      "The Last Word template rebuilt on mezcal with Aperol standing in for the bitter-herbal half of maraschino + green Chartreuse."
+    ]
+  },
+
+  division_bell: {
+    paragraphs: [
+      "The maraschino is an accent (just a bar spoon), not equal parts — which makes the result drier and smokier than Naked & Famous."
+    ]
+  },
+
+  perfect_manhattan: {
+    paragraphs: [
+      "Split the vermouth half sweet, half dry. The dry vermouth dries the finish and gives the drink more lift, which works nicely when your rye is on the sweeter side."
+    ]
+  },
+
+  brooklyn: {
+    paragraphs: [
+      "Dry vermouth instead of sweet, plus a bar spoon of maraschino. Amer Picon is the traditional bitters if you can find it; otherwise Angostura + a dash of orange."
+    ]
+  },
+
+  black_manhattan: {
+    paragraphs: [
+      "Amaro in place of sweet vermouth. Darker, rounder, and a source of infinite variety. Averna is the most common choice, but any amaro that's not too bitter works."
+    ]
+  },
+
+  greenpoint: {
+    paragraphs: [
+      "Manhattan with a small float of yellow Chartreuse. The Chartreuse adds an herbal lift that makes the drink feel brighter than its ingredients suggest."
+    ]
+  },
+
+  monte_carlo: {
+    paragraphs: [
+      "Manhattan with Bénédictine in place of the vermouth. More honeyed and monastic than a regular Manhattan."
+    ]
+  },
+
+  vieux_carre: {
+    paragraphs: [
+      "Essentially a Manhattan if you ordered everything on the menu."
+    ]
+  },
+
+  vancouver: {
+    paragraphs: [
+      "Martinez with Bénédictine standing in for the maraschino. Rounder and less cherry-forward."
     ]
   },
 
   bijou: {
     paragraphs: [
-      "Gin, vermouth, and green Chartreuse — an intensely herbal liqueur.",
-      "In intensity-weighted clustering, Bijou groups with other Chartreuse-forward drinks rather than with standard Martini variations. Green Chartreuse punches well above its volumetric weight, so the model amplifies its herbal signature."
+      "Equal parts gin, sweet vermouth, green Chartreuse. The Chartreuse punches far above its weight here — pick a gin that can stand up to it."
+    ]
+  },
+
+  boulevardier: {
+    paragraphs: [
+      "Negroni made with bourbon instead of gin. The bourbon and vermouth share a sweetness register, so the Campari reads louder than in a Negroni."
+    ]
+  },
+
+  mezcal_negroni: {
+    paragraphs: [
+      "Negroni with mezcal in place of gin. The smoke amplifies the Campari's bitterness; a lighter hand with the Campari works."
+    ]
+  },
+
+  fifty_fifty_martini: {
+    paragraphs: [
+      "Pick your vermouth wisely, we recommend Lo Fi or something equally flavorful that carries its weight."
     ]
   },
 
   tuxedo: {
     paragraphs: [
-      "Tuxedo is one of the high-drift cocktails (Δ = 3.4) — the combination of dry vermouth plus maraschino creates a grammar that's genuinely unique in the canon, so its position shifts substantially depending on whether you weight flavor or role structure."
+      "Martini with a bar spoon of maraschino and an absinthe rinse."
+    ]
+  },
+
+  alaska: {
+    paragraphs: [
+      "No vermouth — the Chartreuse plays both anchor and accent. Orange bitters keep it from going flat."
+    ]
+  },
+
+  palmetto: {
+    paragraphs: [
+      "A Manhattan structure with the gentleness of rum in place of rye."
+    ]
+  },
+
+  bobby_burns: {
+    paragraphs: [
+      "Rob Roy with Bénédictine added as a small accent. Scotch and Bénédictine are old friends."
+    ]
+  },
+
+  tipperary: {
+    paragraphs: [
+      "The greenest-tasting drink on the tree — it's basically a Bijou with Irish whiskey."
+    ]
+  },
+
+  oaxaca_old_fashioned: {
+    paragraphs: [
+      "Demerara would work; agave keeps the drink inside its own flavor vocabulary."
+    ]
+  },
+
+  sazerac: {
+    paragraphs: [
+      "Rye Old Fashioned with Peychaud's instead of Angostura and an absinthe rinse on the glass."
     ]
   }
 };

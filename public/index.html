@@ -52,13 +52,13 @@
   @media (max-width: 700px) {
     .tab-btn { padding: 12px 20px; font-size: 0.7rem; }
   }
-  .tooltip { position: fixed; pointer-events: none; background: #181613; border: 1px solid #2e2a24; border-radius: 10px; padding: 18px 22px; max-width: 380px; z-index: 1000; opacity: 0; transition: opacity 0.12s; box-shadow: 0 14px 48px rgba(0,0,0,0.7); }
+  .tooltip { position: fixed; pointer-events: none; background: #181613; border: 1px solid #2e2a24; border-radius: 10px; padding: 18px 22px 18px 22px; max-width: 380px; z-index: 1000; opacity: 0; transition: opacity 0.12s; box-shadow: 0 14px 48px rgba(0,0,0,0.7); }
   .tooltip.visible { opacity: 1; }
   .tooltip .tt-name { font-family: 'Playfair Display', serif; font-size: 1.35rem; color: #fbf6ee; margin-bottom: 6px; letter-spacing: -0.01em; }
-  .tooltip .tt-swap { font-size: 0.88rem; color: #a89a80; margin-bottom: 12px; font-style: italic; line-height: 1.4; }
-  .tooltip .tt-method { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: #7a7268; margin-bottom: 12px; }
-  .tooltip .tt-comp { display: flex; align-items: center; gap: 10px; font-size: 0.96rem; margin-bottom: 5px; line-height: 1.3; }
-  .tooltip .tt-role { font-family: 'JetBrains Mono', monospace; font-size: 0.64rem; letter-spacing: 0.05em; color: #6a645a; min-width: 74px; text-align: right; text-transform: uppercase; }
+  .tooltip .tt-swap { font-size: 0.92rem; color: #c0b09a; margin-bottom: 12px; font-style: italic; line-height: 1.4; }
+  .tooltip .tt-method { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: #a89e8c; margin-bottom: 12px; }
+  .tooltip .tt-comp { display: flex; align-items: center; gap: 10px; font-size: 1rem; margin-bottom: 5px; line-height: 1.35; }
+  .tooltip .tt-role { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; letter-spacing: 0.05em; color: #9a9186; min-width: 78px; text-align: right; text-transform: uppercase; }
   .tooltip .tt-ingredient { color: #e4dcc8; flex: 1; }
   .tooltip .tt-ml { font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; color: #e6d670; margin-left: auto; font-weight: 400; }
 
@@ -288,40 +288,42 @@
      Tooltip itself is pointer-events: none for hover-follow; this button
      re-enables pointer events on the anchor. Base styles live in CSS (not inline)
      so :hover works without being defeated by inline style attributes. */
+  /* Recipe button lives in its own centered row at the bottom of the tooltip. */
   .tt-recipe-btn {
-    display: inline-flex; align-items: center; justify-content: center;
+    display: block;
     pointer-events: auto;
-    margin-top: 10px;
-    padding: 10px 16px;
+    margin: 14px auto 0;
+    padding: 10px 20px;
     min-height: 44px;
+    width: fit-content;
     background: transparent;
-    border: 1px solid #2e2a24;
+    border: 1px solid #3a352d;
     border-radius: 4px;
-    color: #e4dcc8;
+    color: #f0e8d8;
     font-family: 'JetBrains Mono', monospace;
-    font-size: 0.72rem;
+    font-size: 0.76rem;
     letter-spacing: 0.14em;
     text-transform: uppercase;
     text-decoration: none;
+    text-align: center;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     transition: color 0.15s, border-color 0.15s;
   }
-  .tt-recipe-btn:hover { color: #fbf6ee; border-color: #4a4438; }
-  /* Pinned-tooltip star/unstar (05-01 Task 4). Sits to the left of tt-recipe-btn.
-     44x44 min touch target; pointer-events: auto overrides tooltip's none. */
+  .tt-recipe-btn:hover { color: #fbf6ee; border-color: #6a6250; }
+  /* Star: absolutely positioned in the tooltip's top-right corner. */
   .tt-fav-btn {
+    position: absolute; top: 8px; right: 8px;
     display: inline-flex; align-items: center; justify-content: center;
-    min-width: 44px; min-height: 44px;
-    padding: 6px 10px;
-    margin-right: 8px;
-    background: transparent; border: 1px solid #2e2a24; border-radius: 4px;
-    color: #e4dcc8; font-size: 20px; line-height: 1;
+    width: 36px; height: 36px;
+    padding: 0;
+    background: transparent; border: none;
+    color: #b0a898; font-size: 22px; line-height: 1;
     cursor: pointer; -webkit-tap-highlight-color: transparent;
     pointer-events: auto;
-    transition: color 0.15s, border-color 0.15s;
+    transition: color 0.15s;
   }
-  .tt-fav-btn:hover { color: #fbf6ee; border-color: #4a4438; }
+  .tt-fav-btn:hover { color: #fbf6ee; }
   .tt-fav-btn[data-favorite="true"] { color: #FFE347; }
   /* Bottom nav (03-03; rebranded 05-03) */
   .bottom-nav {
@@ -420,9 +422,9 @@
   .fav-empty {
     padding: 32px 16px;
     text-align: center;
-    color: #7a7268;
+    color: #a89e8c;
     font-family: 'JetBrains Mono', monospace;
-    font-size: 0.78rem;
+    font-size: 0.82rem;
     letter-spacing: 0.1em;
     text-transform: uppercase;
   }
@@ -518,37 +520,24 @@ let pinnedNodeId = null;   // tooltip stays open until user clicks elsewhere
 // Adjustable parameters - starting from user-tuned layout
 let layoutParams = {
   sour: {
-    rings: [0, 102, 207, 193, 250, 341],
+    rings: [0, 93, 133.5, 143, 193, 235],
     branchAngles: {},
-    labelPositions: {
-      "_rum": 12.035105539340577,
-      "_cognac": 11.937207322888469,
-      "_bourbon": 11.144771082027766,
-      "_gin": 16.229509186682293,
-      "_gin_lemon": -3.9579459494854916
-    },
+    labelPositions: {},
     neutralEdgeColor: '#5a5652'
   },
   stirred: {
-    rings: [0, 101, 134, 228, 266],
+    rings: [0, 111, 121, 175, 227],
     branchAngles: {
-      "_rum_s": 0.6039698653217503,
-      "_gin_dry": 2.7247941155974083,
-      "_irish": -0.5293172104354323,
-      "_rye": -1.5677840772992793,
-      "_gin_sweet": -2.56468187100303,
-      "_scotch": -0.14894824079837005,
-      "martini": 2.7278092389842423,
-      "tuxedo": 2.841052154357922,
-      "fifty_fifty_martini": 2.5058397724770836,
-      "alaska": 3.0382407982895487,
-      "palmetto": 0.6060541763880707
+      "tipperary": 6.952379195469322,
+      "_irish": 6.946284668719075,
+      "_scotch": 6.4885800979974615,
+      "rob_roy": 6.482538479441484,
+      "bobby_burns": 6.724047912452364,
+      "palmetto": 5.9046916175522774,
+      "martini": 5.299759401728935,
+      "_rum_s": 5.896739573869863
     },
-    labelPositions: {
-      "_irish": 9.712808339171545,
-      "_scotch": 10.264109055205424,
-      "_rum_s": 5.041806395200126
-    },
+    labelPositions: {},
     neutralEdgeColor: '#c4956a'
   }
 };
@@ -584,6 +573,12 @@ const sourTree = {
   id:'_root', isRoot:true,
   children: [
     { id:'_gin', label:'GIN', isBranch:true, children: [
+      { id:'_gin_lime', label:'LIME', isBranch:true, citrusLabel:true, lineColor:LIME, children: [
+        { id:'gimlet', swap:'the basic', children: [
+          { id:'southside', swap:'+ mint' },
+          { id:'last_word', swap:'simple → maraschino, + green Chartreuse' },
+        ]},
+      ]},
       { id:'_gin_lemon', label:'LEMON', isBranch:true, citrusLabel:true, lineColor:LEMON, children: [
         { id:'gin_sour', swap:'the basic', children: [
           { id:'bees_knees', swap:'simple → honey syrup' },
@@ -593,12 +588,6 @@ const sourTree = {
             { id:'corpse_reviver_2', swap:'+ Cocchi Americano, + absinthe rinse' },
           ]},
           { id:'army_navy', swap:'simple → orgeat' },
-        ]},
-      ]},
-      { id:'_gin_lime', label:'LIME', isBranch:true, citrusLabel:true, lineColor:LIME, children: [
-        { id:'gimlet', swap:'the basic', children: [
-          { id:'southside', swap:'+ mint' },
-          { id:'last_word', swap:'simple → maraschino, + green Chartreuse' },
         ]},
       ]},
     ]},
@@ -692,76 +681,135 @@ const stirredTree = {
 };
 
 // Layout functions
-function countLeaves(n) {
-  return (!n.children||!n.children.length) ? 1 : n.children.reduce((s,c)=>s+countLeaves(c),0);
-}
-
+// Slot-table layout: every drink gets its own unique angular slot. Parents
+// are wedged between the halves of their subtrees so no drink shares an
+// angle with its parent or child. Spirits inherit their single root
+// cocktail's angle so the arm runs straight through the archetype.
 function layoutTree(tree, familyName) {
   const nodes=[], edges=[];
-  const params = layoutParams[familyName];
 
-  function traverse(node,depth,aStart,aEnd,parentId,lineColor) {
-    const id=node.id, lc=node.lineColor||lineColor||null;
+  function sizeOf(node) {
+    if (node.isBranch) return (node.children||[]).reduce((s,c)=>s+sizeOf(c),0);
+    const kids = node.children || [];
+    if (kids.length === 0) return 1;
+    return 1 + kids.reduce((s,c)=>s+sizeOf(c),0);
+  }
 
-    // Check for adjusted angle for this branch. Tied-to-parent nodes
-    // (single-citrus passthroughs) always inherit parent angle — they are
-    // labels on the spirit's radial line, not real branches.
-    let adjustedAngle = null;
-    if (!node.tiedToParent && params.branchAngles && params.branchAngles[id]) {
-      adjustedAngle = params.branchAngles[id];
-    }
-
-    let angle = adjustedAngle !== null ? adjustedAngle : (aStart+aEnd)/2;
-    if (typeof node.angleNudge === 'number') angle += node.angleNudge;
-
-    if(!node.children||!node.children.length) {
-      nodes.push({...node,depth,angle,_lineColor:lc});
-      if(parentId) edges.push({from:parentId,to:id,lineColor:lc});
+  function enumerate(node, order) {
+    if (node.isBranch) {
+      for (const c of (node.children||[])) enumerate(c, order);
       return;
     }
-
-    nodes.push({...node,depth,angle,_lineColor:lc});
-    if(parentId) edges.push({from:parentId,to:id,lineColor:lc});
-
-    // For branches with adjusted angles, recalculate child positions
-    if (adjustedAngle !== null && node.children) {
-      // Redistribute children around the adjusted angle
-      const totalSpread = aEnd - aStart;
-      const newStart = adjustedAngle - totalSpread/2;
-      const newEnd = adjustedAngle + totalSpread/2;
-      aStart = newStart;
-      aEnd = newEnd;
+    const kids = node.children || [];
+    if (kids.length === 0) { order.push(node); return; }
+    if (kids.length === 1) {
+      order.push(node);
+      enumerate(kids[0], order);
+      return;
     }
-
-    const cls=node.children.map(c=>countLeaves(c)), tot=cls.reduce((a,b)=>a+b,0);
-    let cur=aStart;
-    node.children.forEach((ch,i)=>{
-      const f=cls[i]/tot, cEnd=cur+f*(aEnd-aStart);
-      traverse(ch,depth+1,cur,cEnd,id,lc);
-      cur=cEnd;
-    });
+    const sizes = kids.map(sizeOf);
+    const total = sizes.reduce((a,b)=>a+b,0);
+    const half = total/2;
+    let cum=0, splitIdx=0, bestDiff=Infinity;
+    for (let i=0; i<kids.length; i++) {
+      const d = Math.abs(cum - half);
+      if (d < bestDiff) { bestDiff = d; splitIdx = i; }
+      cum += sizes[i];
+    }
+    if (Math.abs(cum - half) < bestDiff) splitIdx = kids.length;
+    for (let i=0; i<splitIdx; i++) enumerate(kids[i], order);
+    order.push(node);
+    for (let i=splitIdx; i<kids.length; i++) enumerate(kids[i], order);
   }
 
-  nodes.push({...tree,depth:0,angle:-Math.PI/2,_lineColor:null});
-  const main=tree.children.filter(c=>!c.degenerate), deg=tree.children.filter(c=>c.degenerate);
-  const mLeaves=main.reduce((s,c)=>s+countLeaves(c),0);
-  const aS=-176*Math.PI/180, aE=-4*Math.PI/180;
-  let cur=aS;
-  main.forEach(ch=>{
-    const l=countLeaves(ch),f=l/mLeaves,cE=cur+f*(aE-aS);
-    traverse(ch,1,cur,cE,tree.id,ch.lineColor||null);
-    cur=cE;
+  const mainChildren = (tree.children||[]).filter(c=>!c.degenerate);
+  const degChildren  = (tree.children||[]).filter(c=> c.degenerate);
+
+  // Spacer slots between top-level spirit groups.
+  const INTER_FAMILY_GAP = 1;
+  const mainOrder = [];
+  mainChildren.forEach((c, i) => {
+    if (i > 0) for (let k=0; k<INTER_FAMILY_GAP; k++) mainOrder.push(null);
+    enumerate(c, mainOrder);
   });
-  if(deg.length) {
-    const dL=deg.reduce((s,c)=>s+countLeaves(c),0), dS=40*Math.PI/180, dE=140*Math.PI/180;
-    let dC=dS;
-    deg.forEach(ch=>{
-      const l=countLeaves(ch),f=l/dL,cE=dC+f*(dE-dS);
-      traverse(ch,1,dC,cE,tree.id,null);
-      dC=cE;
-    });
+  const degOrder = [];
+  for (const c of degChildren) enumerate(c, degOrder);
+
+  const hasDeg = degOrder.length > 0;
+  const mainAS = hasDeg ? (145*Math.PI/180) : (-Math.PI/2 - Math.PI);
+  const mainAE = hasDeg ? (395*Math.PI/180) : (-Math.PI/2 + Math.PI);
+  const degAS  = 40*Math.PI/180;
+  const degAE  = 140*Math.PI/180;
+
+  const angleOf = new Map();
+  if (mainOrder.length) {
+    const d = (mainAE - mainAS) / mainOrder.length;
+    mainOrder.forEach((n,i) => { if (n) angleOf.set(n, mainAS + (i+0.5)*d); });
   }
-  return {nodes,edges};
+  if (degOrder.length) {
+    const d = (degAE - degAS) / degOrder.length;
+    degOrder.forEach((n,i) => { if (n) angleOf.set(n, degAS + (i+0.5)*d); });
+  }
+
+  function topDrinks(b) {
+    const out = [];
+    for (const c of (b.children||[])) {
+      if (c.isBranch) out.push(...topDrinks(c));
+      else out.push(c);
+    }
+    return out;
+  }
+  function placeBranch(b) {
+    const tops = topDrinks(b);
+    if (tops.length === 0) return null;
+    if (tops.length === 1) {
+      const a = angleOf.get(tops[0]);
+      return (a !== undefined) ? a : null;
+    }
+    const angs = tops.map(t => angleOf.get(t)).filter(a => a !== undefined);
+    if (!angs.length) return null;
+    return angs.reduce((a,b)=>a+b,0) / angs.length;
+  }
+  function assignBranchAngles(node) {
+    if (node.isBranch) {
+      const a = placeBranch(node);
+      if (a !== null) angleOf.set(node, a);
+    }
+    for (const c of (node.children||[])) assignBranchAngles(c);
+  }
+  assignBranchAngles(tree);
+
+  angleOf.set(tree, -Math.PI/2);
+
+  // Honor manual branchAngles overrides; propagate to single-top-drink so the
+  // spirit label and its root cocktail stay on the same radial line when dragged.
+  const params = layoutParams[familyName];
+  if (params && params.branchAngles) {
+    function applyOverrides(node) {
+      if (node.id && !node.tiedToParent && params.branchAngles[node.id] !== undefined) {
+        const a = params.branchAngles[node.id];
+        angleOf.set(node, a);
+        if (node.isBranch) {
+          const tops = topDrinks(node);
+          if (tops.length === 1) angleOf.set(tops[0], a);
+        }
+      }
+      for (const c of (node.children||[])) applyOverrides(c);
+    }
+    applyOverrides(tree);
+  }
+
+  function build(node, depth, parentId, lineColor) {
+    const lc = node.lineColor || lineColor || null;
+    const angle = angleOf.get(node);
+    if (angle === undefined) return;
+    nodes.push({...node, depth, angle, _lineColor: lc});
+    if (parentId) edges.push({from: parentId, to: node.id, lineColor: lc});
+    for (const c of (node.children||[])) build(c, depth+1, node.id, lc);
+  }
+  build(tree, 0, null, null);
+
+  return {nodes, edges};
 }
 
 function renderCladogram(containerId, tree, familyColor, familyName) {
@@ -873,13 +921,17 @@ function renderCladogram(containerId, tree, familyColor, familyName) {
       const radialOffset = params.labelPositions[n.id] || 0;
       const adjustedLabelR = labelR + radialOffset;
       const lx=cx+adjustedLabelR*Math.cos(n.angle), ly=cy+adjustedLabelR*Math.sin(n.angle);
-      let ad=n.angle*180/Math.PI, rot=ad;
-      if(ad<-90||ad>90) rot+=180;
+      let ad=n.angle*180/Math.PI;
+      while (ad > 180) ad -= 360;
+      while (ad < -180) ad += 360;
+      let rot = ad;
+      if (ad > 90) rot = ad - 180;
+      else if (ad < -90) rot = ad + 180;
       const isDeg=n.degenerate;
       let col=isDeg?'#8a7e6e':'#e8dfd0';
       if(n.citrusLabel&&n.lineColor===LEMON) col=LEMON;
       if(n.citrusLabel&&n.lineColor===LIME) col=LIME;
-      const fs=n.citrusLabel?'9.5':'11';
+      const fs=n.citrusLabel?'11':'13';
 
       const t=document.createElementNS(NS,'text');
       t.setAttribute('x',lx);
@@ -931,14 +983,17 @@ function renderCladogram(containerId, tree, familyColor, familyName) {
     g.appendChild(favRing);
     const ld=dr+8, lx=n.x+ld*Math.cos(n.angle), ly=n.y+ld*Math.sin(n.angle);
     let ad=n.angle*180/Math.PI, an='start';
-    if(ad<-90||ad>90){ad+=180;an='end';}
+    while (ad > 180) ad -= 360;
+    while (ad < -180) ad += 360;
+    if (ad > 90) { ad -= 180; an='end'; }
+    else if (ad < -90) { ad += 180; an='end'; }
     const t=document.createElementNS(NS,'text');
     t.setAttribute('x',lx);
     t.setAttribute('y',ly);
     t.setAttribute('font-family',"'DM Sans', sans-serif");
-    t.setAttribute('font-size','12.5');
+    t.setAttribute('font-size','14');
     t.setAttribute('font-weight','400');
-    t.setAttribute('fill',isDeg?'#8a7e70':'#c0b8ac');
+    t.setAttribute('fill',isDeg?'#a89c8a':'#d8d0c2');
     t.setAttribute('stroke','#0a0a0a');
     t.setAttribute('stroke-width','3.5');
     t.setAttribute('stroke-linejoin','round');
