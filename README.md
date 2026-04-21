@@ -14,7 +14,7 @@ Before the family-tree site existed, this repo was an experiment in a different 
 
 It was genuinely fun to build, and some of the findings are interesting if you already think about cocktails that way. But when I put the map in front of people who weren't... me, it didn't land. A 2D scatter plot with colored dots doesn't answer the question most people actually have, which is *"what is this drink, and what's it related to?"* The family-tree view does answer that, which is why it became the site.
 
-The map still runs — `public/map/` on the deployed site, `viz/index.html` locally. It's a decent artifact of a decent question ("can we learn cocktail taxonomy from pure flavor-vectors?") with a mixed answer: the clusters are real, but the human-legible structure of the canon is more about lineage and substitution than about flavor similarity, and trees express lineage better than scatter plots express it.
+The map still runs — [cocktail-cartography.com/map](https://cocktail-cartography.com/map) on the deployed site, `viz/index.html` locally. It's a decent artifact of a decent question ("can we learn cocktail taxonomy from pure flavor-vectors?") with a mixed answer: the clusters are real, but the human-legible structure of the canon is more about lineage and substitution than about flavor similarity, and trees express lineage better than scatter plots express it.
 
 The rest of this README is technical notes on the mapping work, kept for anyone curious about what was tried.
 
