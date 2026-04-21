@@ -320,6 +320,49 @@
     margin-bottom: 12px;
   }
   #recipe-commentary p:last-child { margin-bottom: 0; }
+  /* ============ family-view panel ============ */
+  #family-view[hidden] { display: none; }
+  #family-view {
+    max-width: 520px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 40px 8px 24px;
+    text-align: center;
+  }
+  #family-view .fv-title {
+    font-family: var(--serif);
+    font-size: 1.8rem;
+    font-weight: 400;
+    color: var(--ink);
+    margin-bottom: 18px;
+  }
+  #family-view .fv-formula {
+    font-family: var(--mono);
+    font-size: 0.95rem;
+    letter-spacing: 0.1em;
+    color: #c8bfad;
+    line-height: 1.5;
+  }
+  #family-view .fv-method {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    color: #9a9186;
+    margin-top: 4px;
+    margin-bottom: 28px;
+  }
+  #family-view .fv-desc {
+    font-family: var(--sans);
+    font-size: 15.5px;
+    line-height: 1.6;
+    color: #d6cdb8;
+    text-align: left;
+  }
+  #family-view .fv-desc p { margin-bottom: 12px; }
+  #family-view .fv-desc p:last-child { margin-bottom: 0; }
+
+  .nav-btn.active { color: var(--ink); }
+
   /* ============ bottom nav ============ */
   .bottom-nav {
     position: fixed;
@@ -451,19 +494,25 @@
       <div class="rc-header">NOTES</div>
       <div class="rc-body"></div>
     </section>
+    <section id="family-view" hidden>
+      <h2 class="fv-title"></h2>
+      <div class="fv-formula"></div>
+      <div class="fv-method"></div>
+      <div class="fv-desc"></div>
+    </section>
   </main>
   <nav class="bottom-nav">
     <button class="nav-btn" id="prev-btn">← PREV</button>
-    <a class="nav-btn" id="family-btn" href="/index.html">FAMILY TREE</a>
+    <button class="nav-btn" id="family-btn">FAMILY</button>
     <button class="nav-btn" id="next-btn">NEXT →</button>
   </nav>
 
   <script type="module">
-    import { RECIPES, orderedIds, familyOf } from '/assets/cocktails.js?v=2026-04-21-02';
-    import { externalIcon, garnishIcon, ING, COLOR } from '/assets/palette.js?v=2026-04-21-02';
-    import { renderPie, wedgesFor, bearingToPoint, PIE_R } from '/assets/pie.js?v=2026-04-21-02';
-    import { isFavorite, toggleFavorite, onChange }  from '/assets/favorites.js?v=2026-04-21-02';
-    import { COMMENTARY } from '/assets/commentary.js?v=2026-04-21-02';
+    import { RECIPES, orderedIds, familyOf } from '/assets/cocktails.js?v=2026-04-21-03';
+    import { externalIcon, garnishIcon, ING, COLOR } from '/assets/palette.js?v=2026-04-21-03';
+    import { renderPie, wedgesFor, bearingToPoint, PIE_R } from '/assets/pie.js?v=2026-04-21-03';
+    import { isFavorite, toggleFavorite, onChange }  from '/assets/favorites.js?v=2026-04-21-03';
+    import { COMMENTARY } from '/assets/commentary.js?v=2026-04-21-03';
 
     // ============ slot-label overlay (Plan 02-04) ============
     const OF_IDS = new Set(['old_fashioned', 'oaxaca_old_fashioned', 'sazerac']);
@@ -541,6 +590,29 @@
     }
 
     let currentId = null;
+    let familyViewOn = false;
+    let familyViewFam = null;   // which family's template is being shown
+
+    const FAMILY_INFO = {
+      sour: {
+        name: 'Sour Family',
+        formula: 'spirit + citrus + sweet',
+        method: 'shake with ice, strain',
+        paragraphs: [
+          'The sour is citrus-forward: a base spirit brightened with fresh citrus and balanced by a sweetener. Shaken hard with ice, strained up.',
+          'Every sour on the tree is a Daiquiri with one swap — a different spirit, a different citrus, or a different sweetener. Follow the branches to see which swap produced which drink.'
+        ]
+      },
+      stirred: {
+        name: 'Stirred Family',
+        formula: 'spirit + vermouth + seasoning',
+        method: 'stir with ice, strain',
+        paragraphs: [
+          'The stirred family is spirit-forward: a base liquor tempered by a fortified wine or amaro, seasoned with bitters. Stirred, never shaken, to keep the drink clear and textured.',
+          'The Manhattan and the Martini anchor the two main branches; every other stirred drink is one swap away from one of them.'
+        ]
+      }
+    };
 
     // DOM refs (stable across renders)
     const titleEl   = document.getElementById('recipe-title');
@@ -665,6 +737,56 @@
       favBtn.dataset.favorite = String(isFavorite(currentId));
     });
 
+    // ============ Family view ============
+    const familyBtn      = document.getElementById('family-btn');
+    const familyViewEl   = document.getElementById('family-view');
+    const drinkEls = [
+      document.getElementById('recipe-title'),
+      document.getElementById('recipe-family'),
+      document.getElementById('recipe-pie'),
+      document.getElementById('recipe-icons'),
+      document.getElementById('recipe-card'),
+      document.getElementById('recipe-method'),
+      document.getElementById('recipe-commentary'),
+    ];
+
+    function renderFamilyView(fam) {
+      const info = FAMILY_INFO[fam];
+      if (!info) return;
+      familyViewFam = fam;
+      familyViewEl.querySelector('.fv-title').textContent = info.name;
+      familyViewEl.querySelector('.fv-formula').textContent = info.formula;
+      familyViewEl.querySelector('.fv-method').textContent = info.method;
+      const desc = familyViewEl.querySelector('.fv-desc');
+      desc.innerHTML = '';
+      for (const p of info.paragraphs) {
+        const el = document.createElement('p');
+        el.textContent = p;
+        desc.appendChild(el);
+      }
+      // Highlight the active family tab
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.family === fam);
+      });
+    }
+
+    function enterFamilyView(fam) {
+      familyViewOn = true;
+      drinkEls.forEach(el => { if (el) el.hidden = true; });
+      familyViewEl.hidden = false;
+      familyBtn.classList.add('active');
+      renderFamilyView(fam || familyOf(currentId));
+    }
+
+    function exitFamilyView() {
+      familyViewOn = false;
+      familyViewEl.hidden = true;
+      // recipe-commentary visibility is managed by renderDrink; everything else unhides.
+      drinkEls.forEach(el => { if (el && el.id !== 'recipe-commentary') el.hidden = false; });
+      familyBtn.classList.remove('active');
+      if (currentId) renderDrink(currentId);
+    }
+
     // ============ Navigation (prev/next/tabs) ============
     function navigateDelta(delta) {
       if (!currentId) return;
@@ -675,6 +797,7 @@
       if (idx < 0) return;
       const nextIdx = (idx + delta + list.length) % list.length;   // wrap
       const nextId = list[nextIdx];
+      if (familyViewOn) exitFamilyView();
       navigateTo(nextId, fam);
     }
 
@@ -690,10 +813,20 @@
     document.getElementById('prev-btn').addEventListener('click', () => navigateDelta(-1));
     document.getElementById('next-btn').addEventListener('click', () => navigateDelta(+1));
 
+    familyBtn.addEventListener('click', () => {
+      if (familyViewOn) exitFamilyView();
+      else enterFamilyView();
+    });
+
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const fam = btn.dataset.family;       // 'sour' | 'stirred'
         if (!fam) return;
+        if (familyViewOn) {
+          if (fam === familyViewFam) return;
+          renderFamilyView(fam);
+          return;
+        }
         if (fam === familyOf(currentId)) return;   // no-op if already on that family
         const firstId = orderedIds(fam)[0];
         navigateTo(firstId, fam);

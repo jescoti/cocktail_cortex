@@ -12,9 +12,8 @@ export const COMMENTARY = {
 
   manhattan: {
     paragraphs: [
-      "The Manhattan is the namesake of the stirred-whiskey family — the drink the rest of the branch is defined against.",
-      "A good Manhattan wants a bar spoon (5–10 ml) of maraschino liqueur: too little to show up as \"maraschino\" but enough to round out the vermouth and bridge the cherry garnish back into the drink. Think of it as seasoning, not a fourth ingredient.",
-      "Every other drink on the rye branch is a Manhattan with one thing swapped: dry vermouth added (Perfect), dry instead of sweet plus maraschino (Brooklyn), Averna in place of vermouth (Black Manhattan), a float of yellow Chartreuse (Greenpoint), Bénédictine instead of vermouth (Monte Carlo), or cognac sharing the base (Vieux Carré)."
+      "This isn't the canonical version of the Manhattan, but it's the best one. A little Luxardo maraschino adds nuttiness that balances the drink perfectly. It also exemplifies the pattern: 2 parts base, 1 part sweet vermouth, and something to make it interesting. In this case, the \"something interesting\" is both the bitters' spice and the maraschino.",
+      "The Manhattan is the exemplar of the stirred family's whiskey branch. Swap or add dry vermouth, and you get a Perfect Manhattan or a Brooklyn. Use amaro instead of vermouth, it's a Black Manhattan. Spicier additions like Chartreuse or Bénédictine take you to other locations worth finding."
     ]
   },
 

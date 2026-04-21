@@ -21,7 +21,8 @@
     display: flex; flex-direction: column;
     touch-action: manipulation;
   }
-  .family-template { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 0.1em; color: #5a5650; text-align: center; padding: 6px 12px 2px; flex-shrink: 0; }
+  .family-template { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 0.1em; color: #9a9186; text-align: center; padding: 8px 12px 4px; flex-shrink: 0; line-height: 1.5; }
+  .family-template .ft-method { font-size: 0.72rem; opacity: 0.8; letter-spacing: 0.08em; margin-top: 1px; }
   .tree-container { flex: 1; overflow: hidden; position: relative; touch-action: none; }
   .tree-svg { display: block; margin: 0 auto; transform-origin: 0 0; will-change: transform; overflow: visible; }
 
@@ -458,13 +459,19 @@
 </div>
 <div class="family-section active" data-family="sour">
   <div class="family-title-block" style="padding-top:10px">
-    <div class="family-template">spirit + citrus + sweet · shake with ice, strain</div>
+    <div class="family-template">
+      <div class="ft-formula">spirit + citrus + sweet</div>
+      <div class="ft-method">shake with ice, strain</div>
+    </div>
   </div>
   <div class="tree-container" id="sour-tree"></div>
 </div>
 <div class="family-section" data-family="stirred">
   <div class="family-title-block" style="padding-top:10px">
-    <div class="family-template">spirit + vermouth + seasoning · stir with ice, strain</div>
+    <div class="family-template">
+      <div class="ft-formula">spirit + vermouth + seasoning</div>
+      <div class="ft-method">stir with ice, strain</div>
+    </div>
   </div>
   <div class="tree-container" id="stirred-tree"></div>
 </div>

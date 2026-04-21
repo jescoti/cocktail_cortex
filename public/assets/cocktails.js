@@ -308,12 +308,12 @@ export const RECIPES = {
   // ---------- STIRRED FAMILY ----------
   manhattan: { name:'Manhattan', family:'stirred', unit_ml:30,
     slots:{ bl:{ing:'rye_whiskey',ml:60,role:'Base'},
-            tl:{ing:'sweet_vermouth',ml:30,role:'Anchor'} },
-    externals:[{ing:'angostura_bitters',note:'2 dashes',role:'Seasoning'},
-               {ing:'maraschino',note:'bar spoon (5–10 ml)',role:'Accent'}],
+            tl:{ing:'sweet_vermouth',ml:30,role:'Anchor'},
+            tr:[{ing:'maraschino',ml:7.5,role:'Accent'}] },
+    externals:[{ing:'angostura_bitters',note:'2 dashes',role:'Seasoning'}],
     garnish:[{type:'cherry',label:'Brandied cherry'}],
     method:'Stir with ice, strain into a coupe.',
-    note:'Maraschino is a bar-spoon accent — enough to round out the vermouth and bridge the cherry garnish into the drink, not enough to taste as "maraschino".' },
+    note:'A small pour of Luxardo maraschino (bar spoon) rounds out the vermouth and bridges the cherry garnish into the drink.' },
 
   perfect_manhattan: { name:'Perfect Manhattan', family:'stirred', unit_ml:30,
     slots:{ bl:{ing:'rye_whiskey',ml:60,role:'Base'},
