@@ -24,7 +24,7 @@
   .family-template { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 0.1em; color: #9a9186; text-align: center; padding: 8px 12px 4px; flex-shrink: 0; line-height: 1.5; }
   .family-template .ft-method { font-size: 0.72rem; opacity: 0.8; letter-spacing: 0.08em; margin-top: 1px; }
   .tree-container { flex: 1; overflow: hidden; position: relative; touch-action: none; }
-  .tree-svg { display: block; margin: 0 auto; transform-origin: 0 0; will-change: transform; overflow: visible; }
+  .tree-svg { display: block; transform-origin: 0 0; will-change: transform; overflow: visible; }
 
   /* Tab bar */
   .tab-bar {
@@ -823,13 +823,25 @@ function renderCladogram(containerId, tree, familyColor, familyName) {
   const container=document.getElementById(containerId);
   container.innerHTML = ''; // Clear previous
 
-  const params = layoutParams[familyName];
+  const baseParams = layoutParams[familyName];
+  // Scale the radial layout (rings) — not the text or dot sizes — on wider
+  // containers so the tree breathes more on a desktop. Text/dot sizes are
+  // fixed in pixels below, and the initial fit() is clamped to 1× so fit
+  // never upscales the SVG past its natural size.
+  const _containerRect = document.getElementById(containerId).getBoundingClientRect();
+  const _containerMin = Math.min(_containerRect.width || 600, _containerRect.height || 600);
+  const ringScale = Math.max(1, Math.min(1.45, _containerMin / 640));
+  const scaledRings = baseParams.rings.map(r => r * ringScale);
+  const params = { ...baseParams, rings: scaledRings };
   const {nodes,edges}=layoutTree(tree, familyName);
-  const width = Math.min(1200, Math.max(window.innerWidth - 40, 600));
   const maxD=Math.max(...nodes.map(n=>n.depth));
   const maxR=(params.rings[maxD]||params.rings[params.rings.length-1])+70;
-  const height=maxR*2+80;
-  const cx=width/2, cy=height/2+20;
+  // Extra horizontal room for drink labels that extend radially past maxR
+  // (longest names like "Corpse Reviver #2" reach ~160px past the leaf dot).
+  const LABEL_PAD_X = 200, LABEL_PAD_Y = 80;
+  const width = maxR*2 + LABEL_PAD_X*2;
+  const height = maxR*2 + LABEL_PAD_Y*2;
+  const cx=width/2, cy=height/2;
   const nodeMap={};
   nodes.forEach(n=>{
     let r=params.rings[n.depth]||0;
@@ -1064,7 +1076,9 @@ function setupPanZoom(container, svg) {
   function fit() {
     const rect = container.getBoundingClientRect();
     if (rect.width < 10 || rect.height < 10) return;
-    scale = Math.min(rect.width / svgW, rect.height / svgH);
+    // Clamp initial fit at 1× so the SVG never up-scales — text and dot sizes
+    // stay at their authored pixel sizes regardless of viewport width.
+    scale = Math.min(1, rect.width / svgW, rect.height / svgH);
     panX = (rect.width - svgW * scale) / 2;
     panY = (rect.height - svgH * scale) / 2;
     apply();
