@@ -185,7 +185,7 @@ header .tag {
 
 .pie-wrap { width: 220px; height: 220px; }
 .pie-wrap svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.pie-slice { stroke: var(--panel); stroke-width: 1.5; stroke-linejoin: round; cursor: pointer; transition: filter 0.15s; }
+.pie-slice { stroke: rgba(255,255,255,0.22); stroke-width: 0.75; stroke-linejoin: round; cursor: pointer; transition: filter 0.15s; }
 .pie-slice:hover { filter: brightness(1.18); }
 .pie-guide { fill: none; stroke: #1f1f25; stroke-width: 1; }
 
@@ -341,42 +341,42 @@ header .tag {
 //   PALETTE — synced via localStorage key 'cocktail-palette-v1'
 // ====================================================================
 const BUCKETS = [
-  { group:'Base Spirits', key:'gin',     label:'Gin',     default:'#ccf4ff', curated:['#ccf4ff','#8CA8C4','#6FA8DC','#9EBACF','#B8CEE0'] },
-  { group:'Base Spirits', key:'vodka',   label:'Vodka',   default:'#ededed', curated:['#ededed','#B8B8B8','#CFCFCF','#D5D5D5','#929297'] },
-  { group:'Base Spirits', key:'rum',     label:'Rum',     default:'#eec991', curated:['#eec991','#C89862','#D4A670','#B0834F','#A87C48'] },
+  { group:'Base Spirits', key:'gin',     label:'Gin',     default:'#a3fdff', curated:['#a3fdff','#ccf4ff','#8CA8C4','#6FA8DC','#9EBACF'] },
+  { group:'Base Spirits', key:'vodka',   label:'Vodka',   default:'#d8edfd', curated:['#d8edfd','#ededed','#B8B8B8','#CFCFCF','#D5D5D5'] },
+  { group:'Base Spirits', key:'rum',     label:'Rum',     default:'#93340b', curated:['#93340b','#eec991','#C89862','#D4A670','#B0834F'] },
   { group:'Base Spirits', key:'tequila', label:'Tequila', default:'#ffcd75', curated:['#ffcd75','#F0E5A8','#E8D57B','#D4BF66','#B8A456'] },
-  { group:'Base Spirits', key:'mezcal',  label:'Mezcal',  default:'#b08562', curated:['#b08562','#9c7556','#8a6749','#c49575','#7a5a40'] },
-  { group:'Base Spirits', key:'whiskey', label:'Whiskey', default:'#d29760', curated:['#d29760','#86684A','#9B7B58','#A88A6A','#5E4730'] },
-  { group:'Base Spirits', key:'brandy',  label:'Brandy',  default:'#d79679', curated:['#d79679','#8E5558','#A04040','#9D6265','#683F41'] },
+  { group:'Base Spirits', key:'mezcal',  label:'Mezcal',  default:'#f09b24', curated:['#f09b24','#b08562','#9c7556','#8a6749','#c49575'] },
+  { group:'Base Spirits', key:'whiskey', label:'Whiskey', default:'#693602', curated:['#693602','#522900','#A45C13','#d29760','#86684A'] },
+  { group:'Base Spirits', key:'brandy',  label:'Brandy',  default:'#d66f4c', curated:['#d66f4c','#d79679','#8E5558','#A04040','#9D6265'] },
 
-  { group:'Citrus & Chartreuse', key:'lemon',        label:'Lemon',              default:'#FFE347', curated:['#FFE347','#E8D35A','#F2D857','#DBC14A','#D8C26A'] },
-  { group:'Citrus & Chartreuse', key:'lime',         label:'Lime',               default:'#6fb752', curated:['#6fb752','#5E9648','#6FA850','#4E7E3B','#3F6B2F'] },
-  { group:'Citrus & Chartreuse', key:'chartreuse',   label:'Chartreuse',         default:'#C4E458', curated:['#C4E458','#B5DC3E','#A8D033','#9BC832','#BFE455'] },
-  { group:'Citrus & Chartreuse', key:'other_citrus', label:'Other citrus',       default:'#ffbc6b', curated:['#ffbc6b','#BE986A','#D89A4A','#C9A278','#B58758'] },
+  { group:'Citrus & Chartreuse', key:'lemon',        label:'Lemon',              default:'#ffe657', curated:['#ffe657','#FFE347','#E8D35A','#F2D857','#DBC14A'] },
+  { group:'Citrus & Chartreuse', key:'lime',         label:'Lime',               default:'#7cd043', curated:['#7cd043','#6fb752','#5E9648','#6FA850','#4E7E3B'] },
+  { group:'Citrus & Chartreuse', key:'chartreuse',   label:'Chartreuse',         default:'#d3ff42', curated:['#d3ff42','#C4E458','#B5DC3E','#A8D033','#9BC832'] },
+  { group:'Citrus & Chartreuse', key:'other_citrus', label:'Other citrus',       default:'#ffd60a', curated:['#ffd60a','#ffbc6b','#BE986A','#D89A4A','#C9A278'] },
 
-  { group:'Vermouth / fortified', key:'fortified',      label:'Sweet vermouth / red',  default:'#7a383c', curated:['#7a383c','#8A5058','#9D5D64','#6E4155','#A55D6A'] },
-  { group:'Vermouth / fortified', key:'vermouth_dry',   label:'Dry vermouth / pale',   default:'#d4c789', curated:['#d4c789','#c2b67a','#e0d5a0','#b8a866','#ebdfa8'] },
+  { group:'Vermouth / fortified', key:'fortified',      label:'Sweet vermouth / red',  default:'#7a050d', curated:['#7a050d','#7a383c','#8A5058','#9D5D64','#6E4155'] },
+  { group:'Vermouth / fortified', key:'vermouth_dry',   label:'Dry vermouth / pale',   default:'#a8e996', curated:['#a8e996','#d4c789','#c2b67a','#e0d5a0','#b8a866'] },
 
   { group:'Liqueurs', key:'orange_liqueur',  label:'Orange liqueur',       default:'#ff913d', curated:['#ff913d','#C87A3E','#D98742','#E09854','#A45A2A'] },
-  { group:'Liqueurs', key:'fruit_liqueur',   label:'Cherry/berry/stone',   default:'#b5738f', curated:['#b5738f','#5F4F6C','#6A5A7A','#7B688F','#453A55'] },
-  { group:'Liqueurs', key:'floral_liqueur',  label:'Floral liqueur',       default:'#B892B4', curated:['#B892B4','#C8A0C4','#A082A0','#D4B2D0','#8C7290'] },
-  { group:'Liqueurs', key:'herbal_liqueur',  label:'Herbal liqueur',       default:'#c29800', curated:['#c29800','#6A6550','#756E55','#807A62','#55503F'] },
+  { group:'Liqueurs', key:'fruit_liqueur',   label:'Cherry/berry/stone',   default:'#df344e', curated:['#df344e','#b5738f','#5F4F6C','#6A5A7A','#7B688F'] },
+  { group:'Liqueurs', key:'floral_liqueur',  label:'Floral liqueur',       default:'#a28fff', curated:['#a28fff','#B892B4','#C8A0C4','#A082A0','#D4B2D0'] },
+  { group:'Liqueurs', key:'herbal_liqueur',  label:'Herbal liqueur',       default:'#105c42', curated:['#105c42','#c29800','#6A6550','#756E55','#807A62'] },
 
-  { group:'Modifiers', key:'amaro',      label:'Amaro / bitter',  default:'#E25B5B', curated:['#E25B5B','#C84545','#D94848','#B03838','#A33333'] },
-  { group:'Modifiers', key:'sweetener',  label:'Sweetener',       default:'#f7c58d', curated:['#f7c58d','#8A7358','#9B7B4F','#A08960','#6E5A48'] },
-  { group:'Modifiers', key:'dairy',      label:'Egg / dairy',     default:'#e7e3d9', curated:['#e7e3d9','#BFB295','#D6C7A4','#CCC0A0','#968C75'] },
+  { group:'Modifiers', key:'amaro',      label:'Amaro / bitter',  default:'#fb3c6c', curated:['#fb3c6c','#E25B5B','#C84545','#D94848','#B03838'] },
+  { group:'Modifiers', key:'sweetener',  label:'Sweetener',       default:'#ffac38', curated:['#ffac38','#f7c58d','#8A7358','#9B7B4F','#A08960'] },
+  { group:'Modifiers', key:'dairy',      label:'Egg / dairy',     default:'#fffadb', curated:['#fffadb','#e7e3d9','#BFB295','#D6C7A4','#CCC0A0'] },
 
-  { group:'Bitters & extras', key:'angostura_bitters', label:"Angostura bitters",  default:'#a74706', curated:['#a74706','#8E3905','#C85A1A','#4A382C','#6B4028'] },
-  { group:'Bitters & extras', key:'peychauds_bitters', label:"Peychaud's bitters", default:'#d45a4a', curated:['#d45a4a','#c84638','#e06e5d','#b03f30','#9a332a'] },
+  { group:'Bitters & extras', key:'angostura_bitters', label:"Angostura bitters",  default:'#6b1a1a', curated:['#6b1a1a','#a74706','#8E3905','#C85A1A','#4A382C'] },
+  { group:'Bitters & extras', key:'peychauds_bitters', label:"Peychaud's bitters", default:'#ffa599', curated:['#ffa599','#d45a4a','#c84638','#e06e5d','#b03f30'] },
   { group:'Bitters & extras', key:'orange_bitters',    label:'Orange bitters',     default:'#e89a4e', curated:['#e89a4e','#d9853c','#f0a85c','#c07534','#b56a2c'] },
-  { group:'Bitters & extras', key:'absinthe',          label:'Absinthe',           default:'#C8FF50', curated:['#C8FF50','#B8E442','#A8D438','#d6ff70','#8fb83c'] },
-  { group:'Bitters & extras', key:'misc',               label:'Misc',              default:'#55555C', curated:['#55555C','#6C6C73','#48484F','#7C7C83','#3E3E45'] },
+  { group:'Bitters & extras', key:'absinthe',          label:'Absinthe',           default:'#75ffb1', curated:['#75ffb1','#C8FF50','#B8E442','#A8D438','#d6ff70'] },
+  { group:'Bitters & extras', key:'misc',               label:'Misc',              default:'#5a5af2', curated:['#5a5af2','#55555C','#6C6C73','#48484F','#7C7C83'] },
 ];
 
 const COLOR = {};
 for (const b of BUCKETS) COLOR[b.key] = b.default;
 
-const STORAGE_KEY = 'cocktail-palette-v1';
+const STORAGE_KEY = 'cocktail-palette-v2';
 function loadStoredPalette() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);

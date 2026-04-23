@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "palette": {
+    "gin": {
+      "label": "Gin",
+      "color": "#a3fdff",
+      "default": "#ccf4ff"
+    },
+    "vodka": {
+      "label": "Vodka",
+      "color": "#d8edfd",
+      "default": "#ededed"
+    },
+    "rum": {
+      "label": "Rum",
+      "color": "#93340b",
+      "default": "#eec991"
+    },
+    "tequila": {
+      "label": "Tequila",
+      "color": "#ffcd75",
+      "default": "#ffcd75"
+    },
+    "mezcal": {
+      "label": "Mezcal",
+      "color": "#f09b24",
+      "default": "#b08562"
+    },
+    "whiskey": {
+      "label": "Whiskey",
+      "color": "#693602",
+      "default": "#d29760"
+    },
+    "brandy": {
+      "label": "Brandy",
+      "color": "#d66f4c",
+      "default": "#d79679"
+    },
+    "lemon": {
+      "label": "Lemon",
+      "color": "#ffe657",
+      "default": "#FFE347"
+    },
+    "lime": {
+      "label": "Lime",
+      "color": "#7cd043",
+      "default": "#6fb752"
+    },
+    "chartreuse": {
+      "label": "Chartreuse",
+      "color": "#d3ff42",
+      "default": "#C4E458"
+    },
+    "other_citrus": {
+      "label": "Other citrus",
+      "color": "#ffd60a",
+      "default": "#ffbc6b"
+    },
+    "fortified": {
+      "label": "Sweet vermouth / red",
+      "color": "#7a050d",
+      "default": "#7a383c"
+    },
+    "vermouth_dry": {
+      "label": "Dry vermouth / pale",
+      "color": "#a8e996",
+      "default": "#d4c789"
+    },
+    "orange_liqueur": {
+      "label": "Orange liqueur",
+      "color": "#ff913d",
+      "default": "#ff913d"
+    },
+    "fruit_liqueur": {
+      "label": "Cherry/berry/stone",
+      "color": "#df344e",
+      "default": "#b5738f"
+    },
+    "floral_liqueur": {
+      "label": "Floral liqueur",
+      "color": "#a28fff",
+      "default": "#B892B4"
+    },
+    "herbal_liqueur": {
+      "label": "Herbal liqueur",
+      "color": "#105c42",
+      "default": "#c29800"
+    },
+    "amaro": {
+      "label": "Amaro / bitter",
+      "color": "#fb3c6c",
+      "default": "#E25B5B"
+    },
+    "sweetener": {
+      "label": "Sweetener",
+      "color": "#ffac38",
+      "default": "#f7c58d"
+    },
+    "dairy": {
+      "label": "Egg / dairy",
+      "color": "#fffadb",
+      "default": "#e7e3d9"
+    },
+    "angostura_bitters": {
+      "label": "Angostura bitters",
+      "color": "#6b1a1a",
+      "default": "#a74706"
+    },
+    "peychauds_bitters": {
+      "label": "Peychaud's bitters",
+      "color": "#ffa599",
+      "default": "#d45a4a"
+    },
+    "orange_bitters": {
+      "label": "Orange bitters",
+      "color": "#e89a4e",
+      "default": "#e89a4e"
+    },
+    "absinthe": {
+      "label": "Absinthe",
+      "color": "#75ffb1",
+      "default": "#C8FF50"
+    },
+    "misc": {
+      "label": "Misc",
+      "color": "#5a5af2",
+      "default": "#55555C"
+    }
+  }
+}
