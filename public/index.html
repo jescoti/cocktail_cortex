@@ -30,6 +30,7 @@
   .tab-bar {
     display: flex; justify-content: center; gap: 0;
     border-bottom: 1px solid #1a1816; flex-shrink: 0; background: #0a0a0a;
+    padding-top: env(safe-area-inset-top, 0px);
   }
   .tab-btn {
     background: transparent; border: none; padding: 14px 32px;
@@ -1022,6 +1023,29 @@ function renderCladogram(containerId, tree, familyColor, familyName) {
     while (ad < -180) ad += 360;
     if (ad > 90) { ad -= 180; an='end'; }
     else if (ad < -90) { ad += 180; an='end'; }
+    // Twin-text trick: draw the dark outline first, then the fill on top.
+    // This is more robust across browsers (notably iOS Safari) than relying
+    // on the `paint-order` attribute, which sometimes silently no-ops there
+    // and lets the 3.5px stroke cover the fill — making labels invisible
+    // against the dark background.
+    const labelText = prettyName(n.id);
+    const tBg=document.createElementNS(NS,'text');
+    tBg.setAttribute('x',lx);
+    tBg.setAttribute('y',ly);
+    tBg.setAttribute('font-family',"'DM Sans', sans-serif");
+    tBg.setAttribute('font-size','14');
+    tBg.setAttribute('font-weight','400');
+    tBg.setAttribute('fill','none');
+    tBg.setAttribute('stroke','#0a0a0a');
+    tBg.setAttribute('stroke-width','3.5');
+    tBg.setAttribute('stroke-linejoin','round');
+    tBg.setAttribute('dominant-baseline','middle');
+    tBg.setAttribute('text-anchor',an);
+    tBg.setAttribute('transform',`rotate(${ad}, ${lx}, ${ly})`);
+    tBg.setAttribute('aria-hidden','true');
+    tBg.textContent=labelText;
+    g.appendChild(tBg);
+
     const t=document.createElementNS(NS,'text');
     t.setAttribute('x',lx);
     t.setAttribute('y',ly);
@@ -1029,14 +1053,10 @@ function renderCladogram(containerId, tree, familyColor, familyName) {
     t.setAttribute('font-size','14');
     t.setAttribute('font-weight','400');
     t.setAttribute('fill',isDeg?'#a89c8a':'#d8d0c2');
-    t.setAttribute('stroke','#0a0a0a');
-    t.setAttribute('stroke-width','3.5');
-    t.setAttribute('stroke-linejoin','round');
-    t.setAttribute('paint-order','stroke');
     t.setAttribute('dominant-baseline','middle');
     t.setAttribute('text-anchor',an);
     t.setAttribute('transform',`rotate(${ad}, ${lx}, ${ly})`);
-    t.textContent=prettyName(n.id);
+    t.textContent=labelText;
     g.appendChild(t);
     g.addEventListener('mouseenter',e=>{
       c.setAttribute('r',dr*1.6);
